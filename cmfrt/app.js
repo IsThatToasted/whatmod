@@ -54,7 +54,7 @@ const streetBrands=()=>labels.map((title,i)=>({title,id:'b'+i})).concat(state.ex
 function reset(){limit=64;render()}
 function route(){
  let [p,b]=location.hash.slice(1).split('/')
- section=['vs','streetwear'].includes(p)?p:'comfrt'
+ section=['vs','streetwear','sizing'].includes(p)?p:'comfrt'
  brand=section==='streetwear'&&/^[a-z0-9]+$/.test(b||'')?b:''
  if($('modal').open)$('modal').close()
  view=0;archiveOnly=false;includeOld=localStorage.getItem(section==='comfrt'?'includeOld':'old:'+section)==='yes'
@@ -68,12 +68,14 @@ window.addEventListener('hashchange',()=>{if(active)route()})
 for(let id of ['cat','sort','q','line'])$(id).oninput=reset
 function tab(i){archiveOnly=false;view=i;reset()}
 function render(){
- const vs=section==='vs',street=section==='streetwear'
+ const vs=section==='vs',street=section==='streetwear',sizing=section==='sizing'
+ $('sections').innerHTML=[['comfrt','Comfrt'],['streetwear','Streetwear'],['vs','Victoria’s Secret'],['sizing','Sizing']].map(([k,n])=>'<a href="#'+k+'" class="'+(section===k?'current':'')+'"'+(section===k?' aria-current="page"':'')+'>'+n+'</a>').join('')
+ $('catalogPanel').hidden=sizing;$('sizingPanel').hidden=!sizing;$('addStyleBtn').hidden=sizing
+ if(sizing){renderSizing();return}
  brands=streetBrands()
  let selected=brands.find(x=>x.id===brand)
  if(street&&brand&&!selected)brand=''
  $('heading').textContent=vs?'Victoria’s Secret':street?selected?.title||'Streetwear':'Comfrt'
- $('sections').innerHTML=[['comfrt','Comfrt'],['streetwear','Streetwear'],['vs','Victoria’s Secret']].map(([k,n])=>'<a href="#'+k+'" class="'+(section===k?'current':'')+'">'+n+'</a>').join('')
  $('brands').hidden=!street
  $('brands').innerHTML='<a href="#streetwear" class="'+(!brand?'current':'')+'">All brands</a>'+brands.map(b=>'<a class="'+(brand===b.id?'current':'')+'" href="#streetwear/'+E(b.id)+'">'+E(b.title)+'</a>').join('')+'<button onclick="addBrand()">＋ Add brand</button>'
  $('line').hidden=!vs
@@ -243,7 +245,7 @@ result[k]=[...out.values()]
 }
 return result
 }
-function statusText(t){$('sync').textContent=$('status').textContent=t}
+function statusText(t){$('sync').textContent=$('status').textContent=$('fitSync').textContent=t}
 function save(){storeLocal();if(cloud){statusText('Saving…');syncNow()}}
 async function syncNow(){
 if(!active||busy||document.hidden||($('modal').open&&equal(state,base)))return
