@@ -25,10 +25,11 @@ const labels=['Lost Hills','Evil Vice','Saint Exodus','Rest In Paradise','Awful 
 const families=['Sweatpants','Sweat shorts','Hoodies','Tees','Tops','Bottoms','Outerwear','Accessories','Other']
 const vsOrder=['Bikinis','Briefs','Brazilian','Cheekies','Hiphuggers','Shorties & Boyshorts','String Bikinis','Thongs','V-Strings','Panty Packs','Other']
 let section='comfrt',brand='',brands=[],categorySet=[]
+const streetStyles=Object.entries(SW).map(([i,v])=>({...v,i,line:labels[Number(v.brand.slice(1))],collection:labels[Number(v.brand.slice(1))]}))
 const vsStyles=Object.entries(VS).map(([k,v])=>({i:'vs:'+k,t:v.t,cat:v.cat,line:v.line,number:v.archive?'':k,archive:v.archive,d:Object.fromEntries(Object.entries(v.colors).map(([c,[src,url,code]])=>[c,[src,['XXS','XS','S','M','L','XL','XXL'],url,false,code]]))}))
 const original=Object.entries(D).map(([t,d],i)=>({t,d,i,cat:category(t)}))
 const old=(s,c)=>s.archive||(typeof s.i==='number'&&retiredMap[s.t]?.[c])
-const firstPhoto=(s,c)=>vsPhotos[s.d[c][4]]||(Object.keys(s.d)[0]===c&&localPics.includes(s.i)?closetPhotos[s.i]:photo(s.d[c][0]))
+const firstPhoto=(s,c)=>streetPics[s.i+c]||vsPhotos[s.d[c][4]]||(Object.keys(s.d)[0]===c&&localPics.includes(s.i)?closetPhotos[s.i]:photo(s.d[c][0]))
 // Preview preferences are UI-only; the collection and its sync revision are unchanged.
 const ownedPreview=new Map()
 function ownedColors(s){return [...new Set((s.stack||[]).filter(x=>x.mode===1&&Object.hasOwn(s.d,x.color)).map(x=>x.color))]}
@@ -86,7 +87,7 @@ function render(){
  $('showOld').textContent=(includeOld||archiveOnly?'Hide ':'Show ')+(vs?'archive':'discontinued')
  $('showOld').setAttribute('aria-pressed',includeOld||archiveOnly)
  $('about').hidden=!vs
- let styles=(vs?vsStyles:street?[]:original).concat(state.extra.filter(x=>!['brand','variant'].includes(x.kind)&&(x.section||'comfrt')===section&&(!brand||brand===x.brand)).map(x=>({t:x.title,i:x.id,d:{[x.color]:[x.url,[]]},cat:x.cat||'Custom',archive:x.archive,line:brands.find(b=>b.id===x.brand)?.title||x.line||'',number:x.number||''})))
+ let styles=(vs?vsStyles:street?streetStyles.filter(x=>!brand||brand===x.brand):original).concat(state.extra.filter(x=>!['brand','variant'].includes(x.kind)&&(x.section||'comfrt')===section&&(!brand||brand===x.brand)).map(x=>({t:x.title,i:x.id,d:{[x.color]:[x.url,[]]},cat:x.cat||'Custom',archive:x.archive,line:brands.find(b=>b.id===x.brand)?.title||x.line||'',number:x.number||''})))
  for(let extra of state.extra.filter(a=>a.kind==='variant')){
   const j=styles.findIndex(s=>s.i===extra.parent)
   if(j>=0&&!Object.hasOwn(styles[j].d,extra.color)){
@@ -177,15 +178,15 @@ show(`<div class=detail><div><img id=big alt="Style preview"><p id=source></p></
 <div class=row><button class=dark>${x?'Save changes':'Add to list'}</button>${x?'<button type=button id=remove>Remove</button><button type=button onclick="detail('+j+','+(view||1)+')">Add another</button>':''}</div></form><br>
 ${s.list.map(y=>'<div class="row entry"><span>'+names[y.person]+' · '+modes[y.mode]+'<br><small>'+E(y.color)+' · '+E(y.size)+' × '+y.qty+'</small></span><button onclick="detail('+j+',0,'+state.items.indexOf(y)+')">Edit</button></div>').join('')}</div></div>`)
 $('color').value=c;for(let o of $('color').options){let v=o.value;o.value=v;if(old(s,v))o.textContent+=s.archive?' · Archived':' · Farewell'}
-if(section==='vs'&&s.colors.length>1){
+if((section==='vs'||section==='streetwear')&&s.colors.length>1){
  $('palette').innerHTML=s.colors.map((c,i)=>'<button type=button aria-label="'+E(c)+'" title="'+E(c)+'"><img loading=lazy alt="'+E(c)+'" src="'+E(firstPhoto(s,c)||placeholder)+'"></button>').join('')
  Array.from($('palette').children).forEach((b,i)=>b.onclick=()=>{$('color').value=s.colors[i];preview()})
 }
 function preview(){let v=$('color').value,[u,z,h,generic]=s.d[v],img=$('big')
 img.onerror=()=>{img.onerror=()=>{img.onerror=null;img.src=placeholder};img.src=u||placeholder}
 img.src=firstPhoto(s,v)||placeholder;Array.from($('palette').children).forEach((b,i)=>b.classList.toggle('selected',v===s.colors[i]))
-$('sizes').innerHTML=opts(z);$('size').value=z.length===1?z[0]:z.length?'':'One size'
-$('source').innerHTML=String(s.i).startsWith('vs:')&&h?'<small>'+(s.archive?'Historical resale listing · retirement unconfirmed':E(s.d[v][4])+' · Size suggestions only')+'</small><br><a target="_blank" rel="noopener" href="'+E(h)+'">'+(s.archive?'Archive source':'View product')+'</a>':(old(s,v)?'<a class=badge target=_blank rel=noopener href=https://comfrt.com/collections/clearance>Farewell · No restock</a><br>':'')+(generic?'<small>Style photo · color may vary</small><br>':'')+(h?'<a target=_blank rel=noopener href="https://comfrt.com/products/'+E(h)+'">View on Comfrt</a>':'')}
+$('sizes').innerHTML=opts(z);$('size').value=z.length===1?z[0]:z.length||section==='streetwear'?'':'One size'
+$('source').innerHTML=section==='streetwear'?(h?'<small>'+ (s.res?'Resale example · seller description':'Catalog example · availability varies')+'</small><br><a target="_blank" rel="noopener" href="'+E(h)+'">View listing ↗</a>':''):String(s.i).startsWith('vs:')&&h?'<small>'+(s.archive?'Historical resale listing · retirement unconfirmed':E(s.d[v][4])+' · Size suggestions only')+'</small><br><a target="_blank" rel="noopener" href="'+E(h)+'">'+(s.archive?'Archive source':'View product')+'</a>':(old(s,v)?'<a class=badge target=_blank rel=noopener href=https://comfrt.com/collections/clearance>Farewell · No restock</a><br>':'')+(generic?'<small>Style photo · color may vary</small><br>':'')+(h?'<a target=_blank rel=noopener href="https://comfrt.com/products/'+E(h)+'">View on Comfrt</a>':'')}
 preview();$('color').onchange=preview;if(x)$('size').value=x.size
 if(x)$('remove').onclick=()=>{if(confirm('Remove this entry?')){state.items.splice(state.items.indexOf(x),1);$('modal').close();save()}}
 $('record').onsubmit=e=>{e.preventDefault();let entry={id:x?.id||uid(),style:s.i,color:$('color').value,size:$('size').value,person:$('person').selectedIndex+1,mode:$('mode').selectedIndex+1,qty:+$('qty').value,note:$('note').value}
@@ -221,8 +222,8 @@ function backup(){show(`<h2>Transfer & backup</h2><p>Export both profiles or tra
 $('out').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,...state})],{type:'application/json'}));a.download='Closet-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}}
 function restore(replace){let f=$('file');f.value='';f.onchange=async()=>{try{
 let b=JSON.parse(await f.files[0].text()),str=v=>typeof v==='string',id=v=>str(v)&&/^[a-z][a-z0-9]{6,40}$/.test(v)
-const validVariant=x=>b.extra.some(y=>y.kind==='variant'&&y.parent===x.style&&y.color===x.color)&&(typeof x.style==='number'?!!original[x.style]:vsStyles.some(y=>y.i===x.style)||b.extra.some(y=>!y.kind&&y.id===x.style))
-if(!b.extra.every(x=>[x.number,x.line,x.cat].every(v=>v===undefined||str(v)))||b.version!==1||!b.extra.every(x=>id(x.id)&&[x.title,x.color,x.url].every(str)&&(!x.url||x.url.startsWith('https://')))||!b.items.every(x=>id(x.id)&&[1,2].includes(x.person)&&[1,2].includes(x.mode)&&Number.isInteger(x.qty)&&x.qty>0&&[x.size,x.color,x.note].every(str)&&(validVariant(x)||(Number.isInteger(x.style)?Object.keys(Object.values(D)[x.style]).includes(x.color):(vsStyles.some(y=>y.i===x.style&&Object.hasOwn(y.d,x.color))||b.extra.some(y=>y.id===x.style&&y.color===x.color))))))throw Error()
+const validVariant=x=>b.extra.some(y=>y.kind==='variant'&&y.parent===x.style&&y.color===x.color)&&(typeof x.style==='number'?!!original[x.style]:streetStyles.concat(vsStyles).some(y=>y.i===x.style)||b.extra.some(y=>!y.kind&&y.id===x.style))
+if(!b.extra.every(x=>[x.number,x.line,x.cat].every(v=>v===undefined||str(v)))||b.version!==1||!b.extra.every(x=>id(x.id)&&[x.title,x.color,x.url].every(str)&&(!x.url||x.url.startsWith('https://')))||!b.items.every(x=>id(x.id)&&[1,2].includes(x.person)&&[1,2].includes(x.mode)&&Number.isInteger(x.qty)&&x.qty>0&&[x.size,x.color,x.note].every(str)&&(validVariant(x)||(Number.isInteger(x.style)?Object.keys(Object.values(D)[x.style]).includes(x.color):(streetStyles.concat(vsStyles).some(y=>y.i===x.style&&Object.hasOwn(y.d,x.color))||b.extra.some(y=>y.id===x.style&&y.color===x.color))))))throw Error()
 if(!confirm((replace?'Replace both profiles with ':'Merge ')+b.items.length+' records?'))return
 for(let k of ['items','extra'])state[k]=[...new Map([...(replace?[]:state[k]),...b[k]].map(x=>[x.id,x])).values()]
 $('modal').close();save()}catch{alert('Choose a valid Comfrt Closet backup.')}};f.click()}

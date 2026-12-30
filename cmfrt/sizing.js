@@ -24,7 +24,7 @@ function fitFeedback(person,s){
 function fitUpsert(record){const i=state.extra.findIndex(x=>x.id===record.id);if(i<0)state.extra.push(record);else state.extra[i]=record}
 function fitStyles(){
  const b=streetBrands()
- return original.map(s=>({...s,collection:'Comfrt'})).concat(vsStyles.map(s=>({...s,collection:'Victoria’s Secret'})),state.extra.filter(x=>!x.kind&&['comfrt','vs','streetwear'].includes(x.section||'comfrt')).map(x=>({t:x.title,i:x.id,cat:x.cat||'Custom',line:x.line||'',number:x.number||'',archive:x.archive,d:{[x.color]:[x.url,[]]},collection:x.section==='vs'?'Victoria’s Secret':x.section==='streetwear'?b.find(y=>y.id===x.brand)?.title||'Streetwear':'Comfrt'})))
+ return original.map(s=>({...s,collection:'Comfrt'})).concat(streetStyles,vsStyles.map(s=>({...s,collection:'Victoria’s Secret'})),state.extra.filter(x=>!x.kind&&['comfrt','vs','streetwear'].includes(x.section||'comfrt')).map(x=>({t:x.title,i:x.id,cat:x.cat||'Custom',line:x.line||'',number:x.number||'',archive:x.archive,d:{[x.color]:[x.url,[]]},collection:x.section==='vs'?'Victoria’s Secret':x.section==='streetwear'?b.find(y=>y.id===x.brand)?.title||'Streetwear':'Comfrt'})))
 }
 function fitType(s){
  if(['Kids','Pets','Accessories','Home'].includes(s.cat))return 'special'
