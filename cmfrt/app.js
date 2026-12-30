@@ -29,6 +29,27 @@ const vsStyles=Object.entries(VS).map(([k,v])=>({i:'vs:'+k,t:v.t,cat:v.cat,line:
 const original=Object.entries(D).map(([t,d],i)=>({t,d,i,cat:category(t)}))
 const old=(s,c)=>s.archive||(typeof s.i==='number'&&retiredMap[s.t]?.[c])
 const firstPhoto=(s,c)=>vsPhotos[s.d[c][4]]||(Object.keys(s.d)[0]===c&&localPics.includes(s.i)?closetPhotos[s.i]:photo(s.d[c][0]))
+// Preview preferences are UI-only; the collection and its sync revision are unchanged.
+const ownedPreview=new Map()
+function ownedColors(s){return [...new Set((s.stack||[]).filter(x=>x.mode===1&&Object.hasOwn(s.d,x.color)).map(x=>x.color))]}
+function previewKey(s){return section+'|'+who+'|'+s.i}
+function previewLabel(s,colors){return s.c+' · '+(colors.indexOf(s.c)+1)+' / '+colors.length}
+function cycleOwned(j,delta){
+ const s=rows[j]
+ if(view!==1||!s)return
+ const colors=ownedColors(s)
+ if(colors.length<2)return
+ const c=colors[(colors.indexOf(s.c)+delta+colors.length)%colors.length]
+ s.c=c
+ ownedPreview.set(previewKey(s),c)
+ const img=$('owned-image-'+j),label=$('owned-label-'+j)
+ if(img){img.onerror=()=>{img.onerror=null;img.src=placeholder};img.alt=c;img.src=firstPhoto(s,c)||placeholder}
+ if(label)label.textContent=previewLabel(s,colors)
+ const badge=$('owned-retired-'+j);if(badge)badge.hidden=!old(s,c)
+}
+function ownedKeys(event,j){
+ if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();cycleOwned(j,event.key==='ArrowLeft'?-1:1)}
+}
 const streetBrands=()=>labels.map((title,i)=>({title,id:'b'+i})).concat(state.extra.filter(x=>x.kind==='brand'))
 function reset(){limit=64;render()}
 function route(){
@@ -99,6 +120,11 @@ $('views').innerHTML=modes.map((n,i)=>'<button class="'+(view===i?'on':'')+'" on
  if(!sort)rows.sort((a,b)=>categorySet.indexOf(a.cat)-categorySet.indexOf(b.cat)||a.t.localeCompare(b.t))
  if(sort)rows.sort((a,b)=>sort===3?b.colors.length-a.colors.length:a.t.localeCompare(b.t)*(sort===1?1:-1))
  $('grid').innerHTML=rows.slice(0,limit).map((s,j)=>{
+ const previews=view===1?ownedColors(s):[]
+ if(previews.length>1){
+  const remembered=ownedPreview.get(previewKey(s))
+  if(previews.includes(remembered))s.c=remembered
+ }
  let {t,c,x,colors,list,d,i,stack}=s,src=firstPhoto(s,c)
  let total=stack?.reduce((n,x)=>n+x.qty,0),sizes=[...new Set(stack?.map(x=>x.size)||[])]
  let tag=stack?total+' '+(total===1?'piece':'pieces')+' · '+sizes.length+(sizes.length===1?' size':' sizes'):''
@@ -111,12 +137,15 @@ $('views').innerHTML=modes.map((n,i)=>'<button class="'+(view===i?'on':'')+'" on
 }
 let details=stack?stack.map(a=>'<div class=piece><strong>'+E(a.size)+(a.qty>1?' × '+a.qty:'')+'</strong><span>'+E(a.color)+'</span><small>'+names[a.person]+'</small></div>').join(''):''
  let heading=!sort&&rows[j-1]?.cat!==s.cat?'<h2 class=group>'+E(s.cat)+'<small>'+rows.filter(v=>v.cat===s.cat).length+'</small></h2>':''
- return heading+`<article><button class=photo style="position:relative" onclick="detail(${j})" aria-label="View ${E(t)}"><img loading=lazy src="${E(src||placeholder)}" alt="${E(c)}" onerror="fallback(this,${j})">${tag?'<span class=tag>'+E(tag)+'</span>':''}</button>
+ return heading+`<article><div class="photo-frame${previews.length>1?' has-colors':''}"><button class=photo style="position:relative" onclick="detail(${j})" aria-label="View ${E(t)}"${previews.length>1?' onkeydown="ownedKeys(event,'+j+')"':''}><img id="owned-image-${j}" loading=lazy src="${E(src||placeholder)}" alt="${E(c)}" onerror="fallback(this,${j})">${tag?'<span class=tag>'+E(tag)+'</span>':''}</button>
+${previews.length>1?`<button type="button" class="color-arrow previous" aria-label="Previous owned color" title="Previous color" onclick="cycleOwned(${j},-1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="color-arrow next" aria-label="Next owned color" title="Next color" onclick="cycleOwned(${j},1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>`:''}</div>
+
 <div class=actions>${[2,1].map(m=>'<button aria-label="'+modes[m]+' details" title="'+modes[m]+'" class="'+(list.some(y=>y.mode===m&&(stack||y.color===c))?'yes':'')+'" onclick="detail('+j+','+m+')">'+ico(m===1?'check':'heart')+'</button>').join('')}</div>
 ${s.line?'<div class=kicker>'+E(s.line)+' '+(s.number?'· '+E(s.number):'')+'</div>':''}
 <button class=title onclick="detail(${j})">${E(t)}</button>
+${previews.length>1?'<div class=owned-color id=owned-label-'+j+' aria-live=polite>'+E(previewLabel(s,previews))+'</div>':''}
 ${stack?'<button class=stack onclick="detail('+j+')">'+details+'</button>':'<div class=meta><b>'+E(c)+'</b>'+(!archiveOnly&&colors.length>1?'<button onclick="detail('+j+')">+'+(colors.length-1)+' colors</button>':'')+'</div>'}
-${old(s,c)?'<span class=badge>'+(vs?'Archived':'Farewell · No restock')+'</span>':''}${x?'<small style="overflow-wrap:anywhere">'+E(x.note)+'</small>':''}</article>`
+${previews.length>1?'<span class=badge id=owned-retired-'+j+(old(s,c)?'':' hidden')+'>'+(vs?'Archived':'Farewell · No restock')+'</span>':old(s,c)?'<span class=badge>'+(vs?'Archived':'Farewell · No restock')+'</span>':''}${x?'<small style="overflow-wrap:anywhere">'+E(x.note)+'</small>':''}</article>`
  }).join('')||'<div class=empty><h2>'+(street&&!styles.length?'Start your collection':'No matching pieces')+'</h2><button onclick="custom()">＋ Add style</button> <button onclick="route()">Reset filters</button></div>'
  $('more').innerHTML=limit<rows.length?'<button onclick="limit+=64;render()">Show more · '+(rows.length-limit)+' remaining</button>':''
 }
