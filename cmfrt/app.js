@@ -134,12 +134,12 @@ if(equal(state,base)){statusText('Shared · Synced');return}
 throw Error()
 }catch{statusText('Sync paused · Retrying')}finally{busy=false}
 }
-const client=makeClient('https://yezhflsqgncywxapqauo.supabase.co','sb_publishable_VXUa9r4pr9TYxtBCOrn1ZQ_kZ-exzlZ',{auth:{storageKey:'cmfrt-session-v4',detectSessionInUrl:false}})
+const client=makeClient('https://yezhflsqgncywxapqauo.supabase.co','sb_publishable_VXUa9r4pr9TYxtBCOrn1ZQ_kZ-exzlZ',{auth:{storageKey:'cmfrt-session-v4',flowType:'pkce',detectSessionInUrl:false}})
 let identity
 async function readRemote(){
  const {data,error}=await client.from('cmfrt_closet').select('rev,body').eq('id',1).abortSignal(AbortSignal.timeout(12000)).maybeSingle()
  if(error)throw error
- if(!data)throw Error('No closet access. Check the confirmed account and the two emails in setup.sql.')
+ if(!data)throw Error('This account does not have closet access. Choose a different Google account.')
  return data
 }
 async function start(user){
@@ -171,15 +171,45 @@ $('exitBtn').onclick=async()=>{
  localStorage.removeItem(key);localStorage.removeItem(key+'base')
  await client.auth.signOut({scope:'local'});location.reload()
 }
-async function loginNow(auto){
- $('enter').disabled=true;$('message').textContent='Connecting…'
+const googleButton=document.createElement('button')
+googleButton.id='googleLogin'
+googleButton.type='button'
+googleButton.style.cssText='width:100%;font-size:16px;gap:12px;border-radius:24px;font-weight:500'
+googleButton.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" style="stroke:none;width:21px;height:21px"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76A6.63 6.63 0 0 1 5.8 14.1H2.14v2.84A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.14a11 11 0 0 0 0 9.88Z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.56 10.56 0 0 0 12 1a11 11 0 0 0-9.86 6.06L5.8 9.9A6.58 6.58 0 0 1 12 5.38Z"/></svg>Continue with Google'
+const intro=$('login').querySelector('p')
+intro.textContent='Choose the Google account you use for our shared closet.'
+const divider=document.createElement('p')
+divider.className='meta'
+divider.textContent='Or sign in with email'
+intro.after(googleButton,divider)
+function pending(v){googleButton.disabled=$('enter').disabled=v}
+googleButton.onclick=async()=>{
+ pending(true)
+ $('message').textContent='Opening Google…'
  try{
- let {data,error}=auto?await client.auth.getSession():await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value})
+  const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:'https://whatmod.com/cmfrt/',queryParams:{prompt:'select_account'}}})
+  if(error)throw error
+ }catch(e){pending(false);$('message').textContent=e.message||'Could not open Google. Try again.'}
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+async function getSessionOrCallback(){
+ const q=new URLSearchParams(location.search),fragment=new URLSearchParams(location.hash.slice(1))
+ if(!q.has('code')&&!q.has('error')&&!fragment.has('error'))return client.auth.getSession()
+ history.replaceState(null,'',location.pathname)
+ if(q.has('error')||fragment.has('error'))throw Error('Google sign-in was canceled or failed. Please try again.')
+ const result=await client.auth.exchangeCodeForSession(q.get('code'))
+ if(result.error)throw Error('Google sign-in expired or could not finish. Try again in this browser.')
+ return result
+}
+async function loginNow(auto){
+ pending(true);$('message').textContent='Connecting…'
+ try{
+ let {data,error}=auto?await getSessionOrCallback():await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value})
  if(error)throw error
  if(data.session)await start(data.session.user)
  $('message').textContent=''
  }catch(e){$('message').textContent=e.code==='PGRST205'?'Run setup.sql in your Supabase project first.':e.message||'Connection failed. Try again.'}
- finally{$('enter').disabled=false}
+ finally{pending(false)}
 }
 $('login').onsubmit=e=>{e.preventDefault();loginNow(false)}
 loginNow(true)
