@@ -14,7 +14,7 @@ function fitProfileId(person){return 'fitprofile'+person}
 function fitFeedbackId(person,s){return 'fitfeedback'+person+(typeof s.i==='number'?'c'+s.i:String(s.i).replace(/[^a-z0-9]/gi,'').toLowerCase()).slice(0,28)}
 function fitProfile(person){
  const saved=state.extra.find(x=>x.id===fitProfileId(person)&&x.kind==='fit-profile')
- return {top:'',bottom:'',panty:'',topBrand:'',bottomBrand:'',pantyBrand:'',preference:'As designed',chest:'',waist:'',waistMax:'',hips:'',inseam:'',weight:'',...(saved?.profile||{})}
+ return {top:'',bottom:'',panty:'',topBrand:'',bottomBrand:'',pantyBrand:'',preference:'As designed',chest:'',waist:'',waistMax:'',hips:'',inseam:'',weight:'',...smartFields,...(saved?.profile||{})}
 }
 function fitFeedback(person,s){
  const row=state.extra.find(x=>x.id===fitFeedbackId(person,s)&&x.kind==='fit-feedback')
@@ -28,6 +28,7 @@ function fitStyles(){
 }
 function fitType(s){
  if(['Kids','Pets','Accessories','Home'].includes(s.cat))return 'special'
+ if(/\b(?:bra|bras|bralette|bralettes)\b/i.test(s.t)||/bra/i.test(s.cat)&&!/^Brazilian$/i.test(s.cat))return 'bra'
  if(s.collection==='Victoria’s Secret')return 'panty'
  if(s.cat==='Underwear')return /bra\b/i.test(s.t)?'special':'bottom'
  if(['Sweatpants','Sweat shorts','Lounge shorts','Other pants','Leggings & bike shorts','Bottoms'].includes(s.cat))return 'bottom'
@@ -37,13 +38,13 @@ function fitType(s){
 }
 function fitInfo(s){
  if(s.collection==='Comfrt'){const a=fitData[s.t]||{};return {...a,fit:a.fit||fitChartLabels[a.chart]||''}}
- if(s.collection==='Victoria’s Secret')return {fit:s.cat==='Other'?'Cut varies':s.cat,chart:'vs'}
+ if(s.collection==='Victoria’s Secret')return {fit:s.cat==='Other'?'Cut varies':s.cat,chart:fitType(s)==='bra'?'vsbra':'vs'}
  return {}
 }
 function fitAvailable(s){return [...new Set(Object.values(s.d).flatMap(v=>v[1]||[]).map(fitSize).filter(Boolean))]}
 function fitStep(size,direction){const ix=fitSizes.indexOf(fitSize(size));return ix<0?'':fitSizes[ix+direction]||''}
-function fitRecommendation(s,p,feedback){
- const info=fitInfo(s),type=fitType(s),available=fitAvailable(s)
+function fitRecommendation(s,p,feedback,context){
+ const info=fitInfo(s),type=fitType(s),available=fitAvailable(s),profile=context?.profile||smartProfile(p),related=context?.related
  const exact=Number.isInteger(info.chart)
  let chartIndex=info.chart
  if(!exact&&s.collection==='Comfrt'){
@@ -55,69 +56,88 @@ function fitRecommendation(s,p,feedback){
   else if(type==='bottom'&&['Sweatpants','Other pants','Sweat shorts','Lounge shorts'].includes(s.cat)&&info.fit==='Relaxed')chartIndex=5
  }
  const comparable=!exact&&Number.isInteger(chartIndex)
- const chart=info.chart==='vs'?fitVSChart:Number.isInteger(chartIndex)?fitChartUrls[chartIndex]:''
- const chartLevel=exact?'Style chart':'Comparable estimate'
- const chartPrefix=exact?'':'Estimated from a similar documented Comfrt cut, not this style’s own chart. '
+ const chart=info.chart==='vs'?fitVSChart:info.chart==='vsbra'?smartSources.vsBra:Number.isInteger(chartIndex)?fitChartUrls[chartIndex]:''
+ const table=smartComfrtRows(chartIndex)
  const fallback='Check size chart'
- function result(size,level,reason){const unlisted=!!(size&&available.length&&!available.includes(fitSize(size)));return {size:(s.collection==='Victoria’s Secret'&&size==='2X'?'XXL':size)||fallback,level,reason:reason+(unlisted?' This size is not in the catalog’s listed size range. Check availability.':''),fit:info.fit||'Fit not verified',chart,comparable,url:info.url||'',unlisted}}
- if(feedback.feel&&feedback.feel!=='No feedback'&&feedback.size){
-  if(feedback.feel==='Fits well')return result(fitSize(feedback.size),'Your fit','You reported that '+feedback.size+' fits well.'+(feedback.note?' '+feedback.note:''))
-  if(['Too loose','Too tight'].includes(feedback.feel)){
-   const step=fitStep(feedback.size,feedback.feel==='Too loose'?-1:1)
-   if(step){
-    let note='You reported '+feedback.size+' was '+feedback.feel.toLowerCase()+'. Try '+step+' next.'
-    if(info.chart===1&&type==='bottom'&&!/straight|wide|barrel/i.test(s.t)){
-     const row=fitJoggerRows.find(r=>r[0]===step),w=Math.max(fitNum(p.waist),fitNum(p.waistMax)),h=fitNum(p.hips)
-     if(row&&((w&&w>row[2])||(h&&h>row[4])))note+=' Your measurement is above the chart’s '+step+' range; confirm waist and hip before buying.'
-    }
-    return result(step,'Your fit',note+(feedback.note?' '+feedback.note:''))
-   }
-   return result('','Your fit','You reported '+feedback.size+' was '+feedback.feel.toLowerCase()+'. No adjacent letter size known; compare the brand chart.')
+ const display=size=>s.collection==='Victoria’s Secret'&&size==='2X'?'XXL':size
+ function result(size,level,reason,alternatives=[]){
+  const unlisted=!!(size&&available.length&&!available.includes(fitSize(size)))
+  return {size:display(size)||fallback,level,reason:reason+(unlisted?' This size is not in the catalog’s listed size range. Check availability.':''),fit:info.fit||'Fit not verified',chart,comparable,url:info.url||'',unlisted,alternatives:alternatives.map(display)}
+ }
+ const trial=smartTrial(feedback,type)
+ if(trial){
+  let reason=trial.reason
+  const row=table.find(r=>r.size===trial.size)
+  if(row&&trial.kind==='step'){
+   const mismatch=['chest','waist','hips'].filter(k=>row[k]&&profile.best[k]&&profile.best[k].hi>row[k][1])
+   if(mismatch.length)reason+=' Your '+mismatch.map(k=>smartRegions[k].toLowerCase()).join(' / ')+' '+(mismatch.some(k=>profile.best[k].kind==='measured')?'measurement is above the chart':'estimate extends above the chart')+' for that size; verify before buying.'
   }
+  return result(trial.size,'Your fit',reason+(feedback.note?' '+feedback.note:''))
+ }
+ if(type==='bra'){
+  const br=profile.bra
+  if(!br.valid)return result('','Needs profile','Enter a usual band and cup size and its fit details. Bra sizing requires its own brand chart.')
+  const isAlpha=available.length&&available.every(x=>fitSizes.includes(x))
+  if(isAlpha||/bralette|sports bra/i.test(s.t)){
+   const brand=/\bpink\b/i.test(s.line+' '+s.t)?'PINK':'VS',match=s.collection==='Victoria’s Secret'&&/bralette/i.test(s.t)?smartBralette(br.parsed,brand):''
+   if(match)return result(match,'Bra brand chart','From the official '+brand+' bra-to-alpha guide for '+br.parsed.label+'. Curvy/DD options are specific cuts and may not be offered in every style. '+br.advice[0])
+   return result('','Bra reference','Your reference is '+br.parsed.label+' '+br.parsed.system+'. Use the brand’s bra-to-letter guide and check support for this cut. '+br.advice[0])
+  }
+  return result(br.trial||br.parsed.label,'Bra reference','Based on your current bra and fit feedback, not a verified conversion for this specific bra. '+br.advice.join(' '))
  }
  if(type==='special'||type==='unknown'){
   const one=available.length===1&&/^(one size|os|osfa)$/i.test(available[0])
   return result(one?available[0]:'','Not comparable',one?'Only one size is listed.':'Adult top/bottom sizing does not reliably apply to this item; check the product-specific guide.')
  }
- const waist=fitNum(p.waist),waistMax=Math.max(waist,fitNum(p.waistMax)),hips=fitNum(p.hips),chest=fitNum(p.chest)
  const usual=fitSize(type==='top'?p.top:type==='panty'?p.panty:p.bottom),reference=type==='top'?p.topBrand:type==='panty'?p.pantyBrand:p.bottomBrand
- if(type==='panty'&&(hips||waistMax)){
-  const which=hips?'hip':'waist',measure=hips||waistMax,ix=hips?2:1
-  // VS guide lists body measurements; prioritize hip as the brand advises.
-  const row=fitVSRows.find(r=>measure<=r[ix])
-  if(row)return result(row[0],'Brand chart','Based on your '+which+' measurement of '+measure+' in and the US VS panty guide. '+(hips&&waistMax?'Hip is prioritized if sizes differ. ':'')+'Older or regional styles may fit differently.')
-  return result('','Outside chart','Your '+which+' measurement exceeds the published XS–XXL chart range. Check the specific style and extended sizing.')
+ const market=type==='top'?p.topSystem:p.bottomSystem
+ const compatibleLetter=!market||market==='Not sure'||market==='Unisex'||(market!=='Women’s US plus'&&smartBrand(reference)===smartBrand(s.collection))
+ if(type==='panty'&&(profile.best.hips||profile.best.waist)){
+  const e=profile.best.hips||profile.best.waist,which=profile.best.hips?'hip':'waist',index=profile.best.hips?2:1
+  const measure=e.kind==='measured'||p.preference==='Extra room'?e.hi:(e.lo+e.hi)/2
+  const row=fitVSRows.find(r=>measure<=r[index])
+  if(row){
+   const low=fitVSRows.find(r=>e.lo<=r[index]),high=fitVSRows.find(r=>e.hi<=r[index])
+   const choices=[...new Set([row[0],low?.[0],high?.[0]].filter(Boolean))]
+   return result(row[0],e.kind==='measured'?'Brand chart':'Estimated profile','Based on '+which+' '+smartRangeText(e)+' ('+e.source+') and the US VS panty guide. '+(e.kind!=='measured'?'This is an inferred range, not a tape measurement. ':'')+(profile.best.hips&&profile.best.waist?'Hip is prioritized if sizes differ. ':'')+(!high?'The upper estimate exceeds the guide. ':'')+'Older and regional styles may differ.',choices.filter(x=>x!==row[0]))
+  }
+  return result('','Outside chart','The '+which+' '+(e.kind==='measured'?'measurement':'estimate')+' exceeds the published guide. Check the specific style and extended sizing.')
  }
- if([1,3,4,5].includes(chartIndex)&&type==='bottom'&&(waistMax||hips)){
-  const table=chartIndex===5?fitRelaxBottomRows:chartIndex===3?[['XXS',22,24,32,34,28],...fitJoggerRows]:fitJoggerRows
-  let plausible=table.filter(r=>(!waistMax||(waistMax<=r[2]&&(waist||waistMax)>=r[1]))&&(!hips||(hips>=r[3]&&hips<=r[4])))
-  if(!plausible.length)return result('','Check measurements','Waist/hip does not match a single chart size. Check the linked chart, waistband stretch and rise; don’t force a size.')
-  let choice=plausible.find(r=>r[0]===usual)||(p.preference==='Extra room'?plausible.at(-1):plausible[0])
-  if(p.preference==='Closer fit')choice=plausible[0]
-  let details=(waistMax?'waist '+(waist&&waist!==waistMax?waist+'–':'')+waistMax+' in':'')+(hips?(waistMax?', ':'')+'hips '+hips+' in':'')
-  return result(choice[0],chartLevel,chartPrefix+'Matches the body '+details+' range.'+(plausible.length>1?' Overlapping chart sizes: '+plausible.map(r=>r[0]).join(' / ')+'. Preference or usual size breaks the tie.':'')+(!hips?' Add hip measurement to narrow the fit.':'')+(exact&&fitNum(p.inseam)&&[1,3,5].includes(chartIndex)&&!/short/i.test(s.t)?' Listed inseam for '+choice[0]+': '+choice[5]+' in; compare with your '+p.inseam+' in.':''))
+ if(table.length&&(type==='top'||type==='bottom')){
+  const ranked=smartRank(table,profile,type,{usual:compatibleLetter?usual:'',preference:p.preference,related:related?.size})
+  if(ranked.choice){
+   const choice=ranked.choice
+   const evidence=ranked.evidence.map(k=>smartRegions[k].toLowerCase()+' '+smartRangeText(profile.best[k])+' ('+profile.best[k].source+')').join(', ')
+   const label=ranked.estimated?'Estimated profile':exact?'Style chart':'Comparable estimate'
+   let note=(comparable?'Similar documented Comfrt cut, not this style’s own chart. ':'')+'Matched '+evidence+'.'
+   if(ranked.estimated)note+=' Inferred values are approximate, not tape measurements.'
+   if(ranked.partial)note+=' The suggested size covers part of the estimate; verify measurements.'
+   if(ranked.conflict)note+=' Some estimated dimensions conflict with the measured ones; tape measurements take priority.'
+   if(ranked.choices.length>1)note+=' Other plausible sizes: '+ranked.choices.filter(x=>x!==choice.size).join(' / ')+'.'
+   if(related&&related.size===choice.size)note+=' Confirmed fit in '+related.title+' supports this choice (same chart and category).'
+   if(type==='top'&&!profile.best.waist||type==='bottom'&&!profile.best.hips)note+=' Add '+(type==='top'?'waist':'hip')+' measurement for a more complete match.'
+   if(type==='bottom'&&exact&&choice.inseam&&profile.best.inseam&&!/short/i.test(s.t))note+=' Listed inseam: '+choice.inseam+' in; compare with your '+smartRangeText(profile.best.inseam)+'.'
+   if(type==='bottom'&&p.bottomThighFit==='Too tight')note+=' Choose a roomier thigh cut if this style feels restrictive.'
+   return result(choice.size,label,note,ranked.choices.filter(x=>x!==choice.size))
+  }
+  if(ranked.conflict)return result('','Check measurements','Waist, hip or chest evidence does not match a single chart size. Compare the chart or measure again; a different cut may fit better.')
  }
- if([0,2,6].includes(chartIndex)&&type==='top'&&chest){
-  const table=chartIndex===6?fitRelaxTopRows:chartIndex===2?[['XXS',30,34,22,24,32,34],...fitHoodieRows]:fitHoodieRows
-  const plausible=table.filter(r=>chest>=r[1]&&chest<=r[2]&&(!waistMax||waistMax<=r[4]&&(waist||waistMax)>=r[3])&&(!hips||hips>=r[5]&&hips<=r[6]))
-  if(!plausible.length)return result('','Check measurements','Chest, waist or hip measurements do not fit a single published chart size. Compare the chart and garment cut before ordering.')
-  let choice=p.preference==='Closer fit'?plausible[0]:p.preference==='Extra room'?plausible.at(-1):plausible.find(r=>r[0]===usual)||plausible[0]
-  return result(choice[0],chartLevel,chartPrefix+'Matches body measurements (chest '+chest+' in'+(waistMax?', waist '+waistMax+' in':'')+(hips?', hips '+hips+' in':'')+').'+(plausible.length>1?' Overlapping sizes: '+plausible.map(r=>r[0]).join(' / ')+'.':'')+(!waistMax||!hips?' Add remaining measurements for a more complete match.':''))
- }
- if(!usual)return result('','Needs profile',type==='panty'?'Enter usual panty size or hip measurement.':(type==='top'?'Enter your usual top size.':'Enter your usual bottom size.')+((type==='top'&&chest||type==='bottom'&&waistMax)?' Your measurement is saved, but a matching body-measurement chart has not been verified for this style.':''))
+ if(related)return result(related.size,'Related fit','You confirmed '+related.size+' fits in '+related.title+' (same brand, documented chart and category). Treat this as a trial suggestion; styles can still differ.')
+ if(!usual)return result('','Needs profile',type==='panty'?'Enter usual panty size or hip measurement.':(type==='top'?'Enter your usual top size, bra label or tape chest measurement.':'Enter your usual bottom size, pants label or tape waist/hip measurement.')+((type==='top'&&profile.best.chest||type==='bottom'&&profile.best.waist)?' Your profile has evidence, but no matching body chart for this style; check its product guide.':''))
  let choice=usual,note='Start with your usual '+(type==='panty'?'panty':type)+' size'+(reference?' in '+reference:'')+'.'
+ if(!compatibleLetter&&type!=='panty')note+=' Men’s, women’s and unisex letter sizes are not directly interchangeable; verify with this brand’s chart.'
  if(info.fit==='Mega oversized'||info.fit?.startsWith('Oversized')){
-  if(p.preference==='Closer fit'&&fitStep(usual,-1)){choice=fitStep(usual,-1);note+=' For a closer silhouette, consider one letter size smaller. Check chest, waist and length before buying.'}
-  else note+=' The documented cut already has extra room; your usual size preserves the intended oversized fit.'
- }else if(info.fit==='Relaxed'||info.fit==='Boxy'){note+=' This cut is roomier by design; use the usual size as a starting point.'}
- else if(info.fit==='Slim / fitted'){note+=' This cut sits closer to the body; compare the chart rather than automatically sizing up.'}
- else note+=' No verified cut-specific size conversion; compare measurements with the product guide.'
- if(type==='top'&&chest||type==='bottom'&&waistMax)note+=' Your measurements are saved, but this style has no verified numerical chart in the tracker.'
+  if(compatibleLetter&&p.preference==='Closer fit'&&fitStep(usual,-1)){choice=fitStep(usual,-1);note+=' For a closer silhouette, consider one letter size smaller only after checking measurements.'}
+  else note+=' This cut already has extra room; check the intended silhouette.'
+ }else if(info.fit==='Relaxed'||info.fit==='Boxy')note+=' This cut is roomier by design.'
+ else if(info.fit==='Slim / fitted')note+=' This cut sits closer to the body; compare the chart rather than automatically sizing up.'
+ else note+=' No verified cut-specific size conversion.'
+ if(type==='top'&&profile.best.chest||type==='bottom'&&profile.best.waist)note+=' Your measurements or estimates are available, but this style has no verified numerical chart in the tracker.'
  return result(choice,'Estimate',note)
 }
 function fitSelect(name,label,values,value){return '<label>'+E(label)+'<select name="'+name+'">'+opts(values,value)+'</select></label>'}
 function fitInput(name,label,val,type='text',extra=''){return '<label>'+E(label)+'<input name="'+name+'" type="'+type+'" value="'+E(val)+'" '+extra+'></label>'}
-function fitSizeSelect(name,label,value){const sizes=['',...fitSizes];return '<label>'+E(label)+'<select name="'+name+'"><option value="">Not sure / skip</option>'+opts(fitSizes,value)+'</select></label>'}
+function fitSizeSelect(name,label,value){const sizes=['0X','1X',...fitSizes];return '<label>'+E(label)+'<select name="'+name+'"><option value="">Not sure / skip</option>'+sizes.map(s=>'<option value="'+E(s)+'" '+(s===value?'selected':'')+'>'+E(s==='2X'?'2X / XXL':s==='3X'?'3X / 3XL':s)+'</option>').join('')+'</select></label>'}
 function setFitPerson(person){fitPerson=person;who=person;fitLimit=30;renderSizing()}
 function fitSaveProfile(event){
  event.preventDefault()
@@ -126,15 +146,61 @@ function fitSaveProfile(event){
  fitUpsert({id:fitProfileId(fitPerson),kind:'fit-profile',section:'sizing',title:names[fitPerson]+' sizing profile',color:'',url:'',profile:p})
  delete fitDraft[fitPerson];save();$('fitMessage').textContent='Profile saved. Recommendations updated.'
 }
-function fitUseDraft(event){fitDraft[fitPerson]=Object.fromEntries(new FormData(event.currentTarget));fitLimit=30;renderFitResults()}
+function fitUseDraft(event){fitDraft[fitPerson]=Object.fromEntries(new FormData(event.currentTarget));fitLimit=30;renderFitInsights();renderFitResults()}
 function updateFitFilter(key,value){fitFilter[key]=value;if(key==='brand')fitFilter.category='All categories';fitLimit=30;if(key==='brand')renderFitFilters();renderFitResults()}
+function fitGroup(title,sub,body,open=false){
+ return '<details class="fit-section" '+(open?'open':'')+'><summary><div><strong>'+E(title)+'</strong><small>'+E(sub)+'</small></div></summary><div class="fit-fields">'+body+'</div></details>'
+}
 function renderSizing(){
  if(who===1||who===2)fitPerson=who
  $('people').innerHTML=names.slice(1).map((n,i)=>'<button class="'+(fitPerson===i+1?'on':'')+'" onclick="setFitPerson('+(i+1)+')">'+n+'</button>').join('')
  const p=fitDraft[fitPerson]||fitProfile(fitPerson)
- $('fitProfile').innerHTML='<div class="fit-profile-head"><div><h2>'+E(names[fitPerson])+'’s fit profile</h2><small>Shared between your two signed-in accounts. All measurements are optional.</small></div><span class="fit-pill">Inches · US sizes</span></div><form id="fitSurvey"><div class="fit-fields">'+fitSizeSelect('top','Usual top size',p.top)+fitInput('topBrand','Top reference brand',p.topBrand,'text','maxlength="80" placeholder="e.g. Evil Vice"')+fitSizeSelect('bottom','Usual bottom size',p.bottom)+fitInput('bottomBrand','Bottom reference brand',p.bottomBrand,'text','maxlength="80" placeholder="e.g. Levi’s"')+fitSizeSelect('panty','Usual panty size',p.panty)+fitInput('pantyBrand','Panty reference brand',p.pantyBrand,'text','maxlength="80" placeholder="e.g. PINK"')+fitSelect('preference','Preferred fit',['As designed','Closer fit','Extra room'],p.preference)+'</div><details class="fit-measure" '+([p.chest,p.waist,p.hips,p.inseam].some(Boolean)?'open':'')+'><summary>Optional body measurements</summary><div class="fit-fields measure-fields">'+fitInput('chest','Chest / bust (in)',p.chest,'number','min="10" max="100" step="0.1"')+fitInput('waist','Waist (in)',p.waist,'number','min="10" max="100" step="0.1"')+fitInput('waistMax','Upper waist range (optional)',p.waistMax,'number','min="10" max="100" step="0.1"')+fitInput('hips','Hips (in)',p.hips,'number','min="10" max="100" step="0.1"')+fitInput('inseam','Inseam (in)',p.inseam,'number','min="10" max="60" step="0.1"')+fitInput('weight','Weight (lb, context only)',p.weight,'number','min="30" max="900" step="1"')+'</div></details><div class="fit-form-actions"><button class="dark" type="submit">Save fit profile</button><button type="button" onclick="delete fitDraft[fitPerson];renderSizing()">Reset unsaved edits</button><small id="fitMessage" role="status"></small></div></form>'
+ const brand=(name,label,val,placeholder)=>fitInput(name,label,val,'text','list="fitBrandList" maxlength="80" placeholder="'+E(placeholder)+'"')
+ const measure=(name,label,min=10,max=100)=>fitInput(name,label,p[name],'number','min="'+min+'" max="'+max+'" step="0.1" placeholder="Optional"')
+ const top=fitSizeSelect('top','Usual top size',p.top)+brand('topBrand','Reference brand',p.topBrand,'e.g. Nike')+fitSelect('topSystem','Size range',smartMarkets,p.topSystem)+fitSelect('topCut','Cut of reference top',smartTopCuts,p.topCut)+fitSelect('topChestFit','Chest / bust fit',smartFeel,p.topChestFit)+fitSelect('topWaistFit','Waist / hem fit',smartFeel,p.topWaistFit)
+ const bottom=fitSizeSelect('bottom','Usual letter size',p.bottom)+brand('bottomBrand','Reference brand',p.bottomBrand,'e.g. Levi’s')+fitSelect('bottomSystem','Size range',smartMarkets,p.bottomSystem)+fitSelect('bottomLabelType','Numeric size system',['Waist label (W)','Women’s US number'],p.bottomLabelType)+fitInput('bottomLabel','Pants size on tag',p.bottomLabel,'text','maxlength="24" placeholder="e.g. W36x32, 36–38, or 8"')+fitSelect('bottomCut','Cut of reference pants',smartBottomCuts,p.bottomCut)+fitSelect('bottomWaistFit','Waistband fit',smartFeel,p.bottomWaistFit)+fitSelect('bottomHipFit','Hips / seat fit',smartFeel,p.bottomHipFit)+fitSelect('bottomThighFit','Thigh fit',smartFeel,p.bottomThighFit)+fitSelect('bottomRise','Waistband rise',['Not sure','Low rise','Mid rise','High rise'],p.bottomRise)+fitSelect('bottomStretch','Fabric / waistband',['Not sure','Rigid / no stretch','Some stretch','Elastic / drawstring','Very stretchy'],p.bottomStretch)
+ const bra=fitInput('braSize','Bra band + cup',p.braSize,'text','maxlength="12" placeholder="e.g. 38DD" autocapitalize="characters"')+fitSelect('braSystem','Bra size system',['US','UK'],p.braSystem)+brand('braBrand','Reference brand',p.braBrand,'e.g. Victoria’s Secret')+fitSelect('braCut','Bra shape / cut',smartBraCuts,p.braCut)+fitSelect('braPadding','Padding / lining',smartPadding,p.braPadding)+fitSelect('braBandFit','How does the band fit?',smartBandFit,p.braBandFit)+fitSelect('braCupFit','How do the cups fit?',smartCupFit,p.braCupFit)+'<p class="fit-field-help">A comfortably snug band is normal. Tell us if it digs in or rides up, and whether the cups spill or gape. A label estimates bust; it does not measure underbust.</p>'
+ const panty=fitSizeSelect('panty','Usual panty size',p.panty)+brand('pantyBrand','Reference brand',p.pantyBrand,'e.g. PINK')+fitSelect('pantyFeel','Overall fit',smartFeel,p.pantyFeel)
+ const measurements=measure('chest','Chest / full bust (in)')+measure('underbust','Underbust (in)')+measure('waist','Natural waist (in)')+measure('waistMax','Upper waist range (optional)')+measure('waistAtBand','Waist where pants sit (in)')+measure('hips','Hips / seat (in)')+measure('thigh','Fullest thigh (in)')+measure('inseam','Inseam (in)',10,60)+fitInput('weight','Weight (lb, context only)',p.weight,'number','min="30" max="900" step="1" placeholder="Optional"')+'<p class="fit-field-help">Natural waist and pants-band waist are different. Hip/seat and thigh measurements help compare close-fitting pants. Tape measurements override estimated ranges.</p>'
+ $('fitProfile').innerHTML='<div class="fit-profile-head"><div><h2>'+E(names[fitPerson])+'’s fit profile</h2><small>Optional details · visible to both signed-in closet accounts</small></div><span class="fit-pill">US sizes · Inches</span></div><form id="fitSurvey"><datalist id="fitBrandList">'+opts(['Comfrt','Nike','Levi’s','Victoria’s Secret','PINK','Vanity Fair','Evil Vice','Lost Hills','Saint Exodus','Rest In Paradise','Awful Lot of Cough Syrup'])+'</datalist><div class="fit-preference">'+fitSelect('preference','Preferred silhouette',['As designed','Closer fit','Extra room'],p.preference)+'</div>'+fitGroup('Tops','Reference size, cut and chest fit',top,true)+fitGroup('Pants & shorts','Waist label or US numeric size, rise and fit',bottom,true)+fitGroup('Bra fit (optional)','Band and cup size, cut, lining and fit',bra,!!p.braSize)+fitGroup('Panties & underwear','Reference brand and fit',panty,!!p.panty)+fitGroup('Actual body measurements','Most accurate input · optional',measurements,[p.chest,p.waist,p.hips,p.inseam,p.underbust].some(Boolean))+'<div class="fit-form-actions"><button class="dark" type="submit">Save fit profile</button><button type="button" onclick="delete fitDraft[fitPerson];renderSizing()">Reset unsaved edits</button><small id="fitMessage" role="status"></small></div></form>'
  $('fitSurvey').onsubmit=fitSaveProfile;$('fitSurvey').oninput=fitUseDraft
- renderFitFilters();renderFitResults()
+ renderFitInsights();renderFitFilters();renderFitResults()
+}
+function renderFitInsights(){
+ const p=fitDraft[fitPerson]||fitProfile(fitPerson),profile=smartProfile(p),b=profile.bra
+ const keys=['chest','waist','hips','underbust','waistAtBand','thigh','inseam']
+ const entries=keys.filter(k=>profile.best[k]||['chest','waist','hips'].includes(k))
+ const summary=entries.map(k=>{
+  const a=profile.best[k]
+  return '<div class="fit-measure-card"><div><small>'+E(smartRegions[k])+'</small><span class="fit-pill '+(a?.kind==='measured'?'fit-verified':'')+'">'+(a?a.kind==='measured'?'Measured':'Estimated':'Unknown')+'</span></div><strong>'+E(smartRangeText(a))+'</strong><small>'+(!a?'Add a measurement or reference garment.':E(a.source)+(a.url?' · <a href="'+E(a.url)+'" target="_blank" rel="noopener">Guide ↗</a>':''))+'</small>'+((profile.list[k]?.length||0)>1?'<details class="fit-evidence"><summary>Other evidence</summary>'+profile.list[k].slice(1).map(r=>'<small>'+E(smartRangeText(r)+' · '+r.source)+'</small>').join('')+'</details>':'')+'</div>'
+ }).join('')
+ let bra=''
+ if(b.input||b.valid){
+  bra='<div class="fit-insight-box"><h3>Bra fit check</h3>'+(b.valid?'<div class="fit-bra-label"><strong>'+E(b.parsed.label)+'</strong><small>'+E(b.parsed.system)+' · Nominal bust '+b.nominal+' in (not measured)</small></div>'+(b.trial?'<p><strong>Next bra to compare: '+E(b.trial)+'</strong></p>':'')+b.advice.map(x=>'<p>'+E(x)+'</p>').join('')+'<div class="fit-bralette-match"><b>VS bralette:</b> '+E(smartBralette(b.parsed,'VS')||'No listed equivalent')+'<br><b>PINK bralette:</b> '+E(smartBralette(b.parsed,'PINK')||'No listed equivalent')+'<small>Compare current band/cup label; curvy and DD options vary by style. <a href="'+smartSources.vsBra+'" target="_blank" rel="noopener">Official guide ↗</a></small></div><a href="'+smartSources.bra+'" target="_blank" rel="noopener">Bra fit and sister sizes ↗</a>':'<p>Enter a supported US or UK band/cup label such as 38DD. The profile can still use actual measurements.</p>')+'</div>'
+ }
+ const notes=profile.warnings.slice(0,6)
+ $('fitInsights').innerHTML='<h2>Your fit snapshot</h2><p class="fit-muted">Live preview from your current answers. Estimates are kept separate from measured values.</p><div class="fit-measure-grid">'+summary+'</div>'+bra+(notes.length?'<div class="fit-insight-box fit-alert"><h3>Things to verify</h3>'+notes.map(x=>'<p>'+E(x)+'</p>').join('')+'</div>':'')
+ const vsQuick=fitRecommendation({t:'Panty sizing guide',cat:'Bikinis',collection:'Victoria’s Secret',d:{}},p,{}, {profile})
+ const rows=[
+  ['Comfrt · oversized hoodie',smartComfrtRows(0),'top',fitChartUrls[0]],
+  ['Comfrt · relaxed top',smartComfrtRows(6),'top',fitChartUrls[6]],
+  ['Comfrt · oversized jogger',smartComfrtRows(1),'bottom',fitChartUrls[1]],
+  ['Comfrt · relaxed bottom',smartComfrtRows(5),'bottom',fitChartUrls[5]],
+  ['Nike · men’s tops',smartNike('Men’s US'),'top',smartSources.nikeMT],
+  ['Nike · women’s tops',smartNike('Women’s US'),'top',smartSources.nikeWT],
+  ['Nike · women’s plus tops',smartNike('Women’s US plus'),'top',smartSources.nikePlusTop],
+  ['Nike · men’s bottoms',smartNike('Men’s US'),'bottom',smartSources.nikeMB],
+  ['Nike · women’s bottoms',smartNike('Women’s US'),'bottom',smartSources.nikeWB],
+  ['Nike · women’s plus bottoms',smartNike('Women’s US plus'),'bottom',smartSources.nikeWB],
+  ['Levi’s · men’s jeans W',smartLevi('Men’s US'),'bottom',smartSources.levi],
+  ['Levi’s · women’s jeans W',smartLevi('Women’s US').filter(x=>!x.plus),'bottom',smartSources.levi],
+  ['Levi’s · women’s plus jeans W',smartLevi('Women’s US plus'),'bottom',smartSources.levi]
+ ]
+ $('fitCompare').innerHTML='<h2>Cross-brand size comparison</h2><p class="fit-muted">Body-chart comparisons, not guaranteed conversions. Different men’s and women’s labels may fit the same measurements.</p><div class="fit-comparison-list">'+rows.map(([label,table,type,url])=>{
+  const r=smartRank(table,profile,type,{preference:p.preference,allowPointCharts:true,comparison:true}),choices=r.choice? r.choices.slice(0,4).map(x=>label.startsWith('Nike')&&!label.includes('plus')&&x==='2X'?'XXL':x):[]
+  const point=label.startsWith('Levi')
+  return '<div class="fit-compare-row"><div><b>'+E(label)+'</b><small>'+(r.choice?(r.estimated?'Estimated profile':'Measurement comparison')+(r.partial?' · partial overlap':'')+(point?' · nominal size chart':''):r.conflict?'No single chart match':'More information needed')+' · <a href="'+E(url)+'" target="_blank" rel="noopener">Chart ↗</a></small></div><strong>'+E(choices.length?choices.join(' / '):'—')+'</strong></div>'
+ }).join('')+'<div class="fit-compare-row"><div><b>VS / PINK · panties</b><small>'+E(vsQuick.level)+' · <a href="'+fitVSChart+'" target="_blank" rel="noopener">Chart ↗</a></small></div><strong>'+E(vsQuick.size==='Check size chart'?'—':vsQuick.size)+'</strong></div></div>'
 }
 function renderFitFilters(){
  const all=fitStyles(),brands=['Comfrt','Victoria’s Secret',...streetBrands().map(x=>x.title)]
@@ -145,19 +211,20 @@ function renderFitFilters(){
  $('fitQuery').oninput=e=>updateFitFilter('q',e.target.value)
 }
 function renderFitResults(){
- const p=fitDraft[fitPerson]||fitProfile(fitPerson),all=fitStyles(),terms=norm(fitFilter.q.trim()).split(/\s+/)
- fitRows=all.filter(s=>s.collection===fitFilter.brand&&(fitFilter.category==='All categories'||s.cat===fitFilter.category)&&terms.every(q=>norm([s.t,s.cat,s.line,s.number,fitInfo(s).fit].join(' ')).includes(q))&&(!fitFilter.owned||state.items.some(x=>x.style===s.i&&x.person===fitPerson&&x.mode===1))).map(s=>({...s,recommendation:fitRecommendation(s,p,fitFeedback(fitPerson,s))})).filter(s=>!fitFilter.known||s.recommendation.level==='Your fit'||(s.recommendation.chart&&!s.recommendation.comparable))
+ const p=fitDraft[fitPerson]||fitProfile(fitPerson),all=fitStyles(),profile=smartProfile(p),styleMap=new Map(all.map(s=>[s.i,s])),terms=norm(fitFilter.q.trim()).split(/\s+/)
+ fitRows=all.filter(s=>s.collection===fitFilter.brand&&(fitFilter.category==='All categories'||s.cat===fitFilter.category)&&terms.every(q=>norm([s.t,s.cat,s.line,s.number,fitInfo(s).fit].join(' ')).includes(q))&&(!fitFilter.owned||state.items.some(x=>x.style===s.i&&x.person===fitPerson&&x.mode===1))).map(s=>({...s,recommendation:fitRecommendation(s,p,fitFeedback(fitPerson,s),{profile,related:smartRelated(s,fitPerson,styleMap)})})).filter(s=>!fitFilter.known||s.recommendation.level==='Your fit'||(s.recommendation.chart&&!s.recommendation.comparable))
  const cats=fitFilter.brand==='Comfrt'?order:fitFilter.brand==='Victoria’s Secret'?vsOrder:families
  fitRows.sort((a,b)=>(a.recommendation.level==='Your fit'?-1:0)-(b.recommendation.level==='Your fit'?-1:0)||cats.indexOf(a.cat)-cats.indexOf(b.cat)||a.t.localeCompare(b.t))
  $('fitCount').textContent=fitRows.length+' styles · '+names[fitPerson]+(fitDraft[fitPerson]?' · Unsaved profile preview':'')
  $('fitResults').innerHTML=fitRows.slice(0,fitLimit).map((s,i)=>{
   const r=s.recommendation,owned=[...new Set(state.items.filter(x=>x.style===s.i&&x.person===fitPerson&&x.mode===1).map(x=>x.size))],c=Object.keys(s.d)[0],src=c?firstPhoto(s,c):''
-  return '<article class="fit-card"><div class="fit-thumb"><img loading="lazy" src="'+E(src||placeholder)+'" alt="" onerror="this.onerror=null;this.src=placeholder"></div><div class="fit-card-body"><div class="fit-card-top"><div><small>'+E(s.cat)+(s.archive?' · Archived':'')+'</small><h3>'+E(s.t)+'</h3><span class="fit-cut">'+E(r.fit)+'</span></div><div class="fit-size"><small>Suggested size</small><strong>'+E(r.size)+'</strong></div></div><span class="fit-pill '+(r.level==='Your fit'?'fit-personal':r.level.includes('chart')?'fit-verified':'')+'">'+E(r.level)+'</span><p>'+E(r.reason)+'</p>'+(owned.length?'<small class="fit-owned">Already owned: '+E(owned.join(' / '))+'</small>':'')+'<div class="fit-links"><button type="button" onclick="fitOpenFeedback('+i+')">'+(fitFeedback(fitPerson,s).feel&&fitFeedback(fitPerson,s).feel!=='No feedback'?'Edit fit feedback':'Record fit')+'</button>'+(r.chart?'<a target="_blank" rel="noopener" href="'+E(r.chart)+'">'+(r.comparable?'Comparable chart':'Size chart')+' ↗</a>':'')+(r.url?'<a target="_blank" rel="noopener" href="'+E(r.url)+'">Product ↗</a>':'')+'</div></div></article>'
+  return '<article class="fit-card"><div class="fit-thumb"><img loading="lazy" src="'+E(src||placeholder)+'" alt="" onerror="this.onerror=null;this.src=placeholder"></div><div class="fit-card-body"><div class="fit-card-top"><div><small>'+E(s.cat)+(s.archive?' · Archived':'')+'</small><h3>'+E(s.t)+'</h3><span class="fit-cut">'+E(r.fit)+'</span></div><div class="fit-size"><small>Suggested size</small><strong>'+E(r.size)+'</strong>'+(r.alternatives?.length?'<small class="fit-alternatives">Also: '+E(r.alternatives.slice(0,3).join(' / '))+'</small>':'')+'</div></div><span class="fit-pill '+(r.level==='Your fit'?'fit-personal':r.level.includes('chart')?'fit-verified':'')+'">'+E(r.level)+'</span><p>'+E(r.reason)+'</p>'+(owned.length?'<small class="fit-owned">Already owned: '+E(owned.join(' / '))+'</small>':'')+'<div class="fit-links"><button type="button" onclick="fitOpenFeedback('+i+')">'+(smartHasFeedback(fitFeedback(fitPerson,s),fitType(s))?'Edit fit feedback':'Record fit')+'</button>'+(r.chart?'<a target="_blank" rel="noopener" href="'+E(r.chart)+'">'+(r.comparable?'Comparable chart':'Size chart')+' ↗</a>':'')+(r.url?'<a target="_blank" rel="noopener" href="'+E(r.url)+'">Product ↗</a>':'')+'</div></div></article>'
  }).join('')||'<div class="fit-empty">No styles match these filters. Add styles in the collection or clear filters.</div>'
  $('fitMore').innerHTML=fitLimit<fitRows.length?'<button onclick="fitLimit+=30;renderFitResults()">Show more · '+(fitRows.length-fitLimit)+' remaining</button>':''
 }
 function fitOpenFeedback(index){
- const s=fitRows[index];if(!s)return;const person=fitPerson,old=fitFeedback(person,s),owned=state.items.find(x=>x.style===s.i&&x.person===person&&x.mode===1)
- show('<h2>How does it fit?</h2><p>'+E(names[person])+' · '+E(s.t)+'</p><form id="fitFeedbackForm"><label>Size tried<input name="size" list="fitTriedSizes" maxlength="24" value="'+E(old.size||owned?.size||'')+'" placeholder="e.g. XL"><datalist id="fitTriedSizes">'+opts([...new Set([...fitAvailable(s),...fitSizes])])+'</datalist></label>'+fitSelect('feel','Your experience',['No feedback','Fits well','Too loose','Too tight'],old.feel||'No feedback')+fitInput('note','Fit notes',old.note||'','text','maxlength="240" placeholder="Waist loose, sleeves long…"')+'<button type="submit" class="dark">Save fit feedback</button></form>')
- $('fitFeedbackForm').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));if(f.feel!=='No feedback'&&!f.size.trim())return alert('Enter the size you tried.');fitUpsert({id:fitFeedbackId(person,s),kind:'fit-feedback',section:'sizing',title:s.t,color:'',url:'',person,style:s.i,size:f.size.trim(),feel:f.feel,note:f.note.trim()});$('modal').close();save()}
+ const s=fitRows[index];if(!s)return;const person=fitPerson,old=fitFeedback(person,s),owned=state.items.find(x=>x.style===s.i&&x.person===person&&x.mode===1),type=fitType(s)
+ const regional=(smartRegionFields[type]||[]).map(k=>fitSelect(k,smartRegionNames[k],k==='sleeveFit'||k==='lengthFit'?['Not sure','Fits well','Too short','Too long']:k==='riseFit'?['Not sure','Fits well','Too low','Too high']:smartFeel,old[k]||'Not sure')).join('')
+ show('<h2>How does it fit?</h2><p>'+E(names[person])+' · '+E(s.t)+'</p><form id="fitFeedbackForm"><label>Size tried<input name="size" list="fitTriedSizes" maxlength="24" value="'+E(old.size||owned?.size||'')+'" placeholder="e.g. XL"><datalist id="fitTriedSizes">'+opts([...new Set([...fitAvailable(s),...fitSizes])])+'</datalist></label>'+fitSelect('feel','Overall experience',['No feedback','Fits well','Too loose','Too tight'],old.feel||'No feedback')+(regional?'<div class="fit-modal-regions"><h3>Fit by area</h3><p class="fit-muted">Optional · a loose waist and tight thighs may call for a different cut, not a different size.</p><div class="fit-fields">'+regional+'</div></div>':'')+fitInput('note','Fit notes',old.note||'','text','maxlength="240" placeholder="Waist loose, sleeves long…"')+'<button type="submit" class="dark">Save fit feedback</button></form>')
+ $('fitFeedbackForm').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));if((f.feel!=='No feedback'||(smartRegionFields[type]||[]).some(k=>f[k]&&f[k]!=='Not sure'))&&!f.size.trim())return alert('Enter the size you tried.');fitUpsert({id:fitFeedbackId(person,s),kind:'fit-feedback',section:'sizing',title:s.t,color:'',url:'',person,style:s.i,...f,size:f.size.trim(),note:f.note.trim()});$('modal').close();save()}
 }
