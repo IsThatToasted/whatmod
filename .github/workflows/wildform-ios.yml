@@ -5,8 +5,10 @@ on:
   push:
     branches: [main]
     paths:
-      - 'wildform/**'
-      - '.github/workflows/wildform-ios.yml'
+      - 'wildform/Sources/**'
+      - 'wildform/project.yml'
+      - 'wildform/Resources/**'
+      - 'wildform/Assets.xcassets/**'
 
 permissions:
   contents: read
