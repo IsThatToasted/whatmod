@@ -4,9 +4,19 @@ on:
   push:
     branches: [main]
     paths:
-      - 'app/**'
-      - 'life/**'
-      - 'cmfrt/**'
+      - '**'
+      - '!.github/**'
+      - '!**/ios/**'
+      - '!ios/**'
+      - '!wildform/Sources/**'
+      - '!wildform/project.yml'
+      - '!wildform/Resources/**'
+      - '!wildform/Assets.xcassets/**'
+      - '!wildform/wildform/**'
+      - '!**/*.ipa'
+      - '!**/*.swift'
+      - '!**/*.xcodeproj/**'
+      - '!**/*.xcworkspace/**'
       - '.github/workflows/web-pages.yml'
   workflow_dispatch:
 
@@ -17,7 +27,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
