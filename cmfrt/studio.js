@@ -59,7 +59,7 @@ function people12(){attempt(async()=>{
  invites.forEach((x,i)=>{$('open'+i).onclick=()=>attempt(async()=>{if(!x.accepted)await access('accept',{id:x.id});guest(x.room)});$('leave'+i).onclick=()=>attempt(async()=>{if(confirm('Remove this invitation or leave this closet?'))await access('leave',{id:x.id});people12()})})
 })}
 function guest(room){attempt(async()=>{
- const g=await access('read',{room}),r=g.rights,n=wearerList(g.extra,room==='shared'),all=original.concat(vsStyles,streetStyles,g.extra.filter(x=>!x.kind).map(x=>({i:x.id,t:x.title,d:{[x.color]:[x.url,[]]}})))
+ const g=await access('read',{room}),r=g.rights,n=wearerList(g.extra,room==='shared'),all=catalog13(g.extra)
  const label=a=>a.t+' · '+(a.line||a.cat||'Custom')+' · '+a.i
  show('<h2>Shared closet</h2><p>'+flags(r)+'</p><button id=back12>People</button> '+(r.includes('a')?'<button id=add12>Add piece</button>':'')+(r.includes('s')?'<button id=share12>Invite viewer</button>':'')+'<input type=search placeholder="Search pieces" id=filter12><div id=guestList></div>')
  $('back12').onclick=people12
@@ -73,9 +73,9 @@ function guest(room){attempt(async()=>{
  $('cancel12').onclick=()=>guest(room)
  $('gform').onsubmit=e=>{e.preventDefault();attempt(async()=>{await access(x?'edit':'add',{room,rev:g.rev,item:{id:x?.id||uid(),style:x?.style??current().i,mode:$('gmode').selectedIndex+1,person:$('gperson').selectedIndex+1,size:$('gsize').value,qty:+$('gqty').value,note:$('gnote').value,color:$('gcolor').value}});guest(room)})}
  }
- if(r.includes('a'))$('add12').onclick=()=>editor()
+ if(r.includes('a'))$('add12').onclick=()=>intake13({}, {room,data:g})
  function draw(){
- $('guestList').innerHTML=g.items.map((x,i)=>{const a=all.find(s=>s.i===x.style),t=[a?.t,n[x.person],modes[x.mode],x.color,x.size,'×'+x.qty,x.note].join(' · ');return norm(t).includes(norm($('filter12').value))?'<div class=entry>'+E(t)+' '+(r.includes('e')?'<button data-edit="'+i+'">Edit</button>':'')+(r.includes('d')?'<button data-del="'+i+'">Delete</button>':'')+'</div>':''}).join('')||'<p>No matching pieces.</p>'
+ $('guestList').innerHTML=g.items.map((x,i)=>{const a=all.find(s=>s.i===x.style),t=[a?.t,n[x.person],modes[x.mode],x.color,x.size,'×'+x.qty,x.note].join(' · ');return norm(t).includes(norm($('filter12').value))?'<div class=entry><div class=guestPiece13>'+ (a&&Object.hasOwn(a.d,x.color)?'<img alt="" loading=lazy src="'+E(firstPhoto(a,x.color,g.extra)||placeholder)+'">':'')+'<span>'+E(t)+'</span></div>'+(r.includes('e')?'<button data-edit="'+i+'">Edit</button>':'')+(r.includes('d')?'<button data-del="'+i+'">Delete</button>':'')+'</div>':''}).join('')||'<p>No matching pieces.</p>'
  }
  $('filter12').oninput=draw;draw()
  $('guestList').onclick=e=>{const d=e.target.dataset;if(d.edit)editor(g.items[d.edit]);if(d.del&&confirm('Delete this piece?'))attempt(async()=>{await access('delete',{room,rev:g.rev,item:g.items[d.del]});guest(room)})}

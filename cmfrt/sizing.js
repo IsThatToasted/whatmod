@@ -22,23 +22,20 @@ function fitFeedback(person,s){
  return {}
 }
 function fitUpsert(record){const i=state.extra.findIndex(x=>x.id===record.id);if(i<0)state.extra.push(record);else state.extra[i]=record}
-function fitStyles(){
- const b=streetBrands()
- return original.map(s=>({...s,collection:'Comfrt'})).concat(streetStyles,vsStyles.map(s=>({...s,collection:'Victoria’s Secret'})),state.extra.filter(x=>!x.kind&&['comfrt','vs','streetwear'].includes(x.section||'comfrt')).map(x=>({t:x.title,i:x.id,cat:x.cat||'Custom',line:x.line||'',number:x.number||'',archive:x.archive,d:{[x.color]:[x.url,[]]},collection:x.section==='vs'?'Victoria’s Secret':x.section==='streetwear'?b.find(y=>y.id===x.brand)?.title||'Streetwear':'Comfrt'})))
-}
+function fitStyles(){return catalog13()}
 function fitType(s){
- if(['Kids','Pets','Accessories','Home'].includes(s.cat))return 'special'
+ if(['Kids','Pets','Accessories','Home','Headwear','Footwear'].includes(s.cat))return 'special'
  if(/\b(?:bra|bras|bralette|bralettes)\b/i.test(s.t)||/bra/i.test(s.cat)&&!/^Brazilian$/i.test(s.cat))return 'bra'
- if(s.collection==='Victoria’s Secret')return 'panty'
+ if(s.collection==='Victoria’s Secret'&&['Bikinis','Briefs','Brazilian','Cheekies','Hiphuggers','Shorties & Boyshorts','String Bikinis','Thongs','V-Strings','Panty Packs','Other'].includes(s.cat))return 'panty'
  if(s.cat==='Underwear')return /bra\b/i.test(s.t)?'special':'bottom'
- if(['Sweatpants','Sweat shorts','Lounge shorts','Other pants','Leggings & bike shorts','Bottoms'].includes(s.cat))return 'bottom'
+ if(['Sweatpants','Sweat shorts','Lounge shorts','Other pants','Leggings & bike shorts','Bottoms','Denim'].includes(s.cat))return 'bottom'
  if(['Hoodies','Shirts & tees','Sweatshirts & crews','Tanks & more','Outerwear','Tees','Tops'].includes(s.cat))return 'top'
  if(s.cat==='Sleepwear')return /pant|short/i.test(s.t)?'bottom':/tee|shirt|hoodie/i.test(s.t)?'top':'special'
  return 'unknown'
 }
 function fitInfo(s){
  if(s.collection==='Comfrt'){const a=fitData[s.t]||{};return {...a,fit:a.fit||fitChartLabels[a.chart]||''}}
- if(s.collection==='Victoria’s Secret')return {fit:s.cat==='Other'?'Cut varies':s.cat,chart:fitType(s)==='bra'?'vsbra':'vs'}
+ if(s.collection==='Victoria’s Secret'&&['bra','panty'].includes(fitType(s)))return {fit:s.cat==='Other'?'Cut varies':s.cat,chart:fitType(s)==='bra'?'vsbra':'vs'}
  return {}
 }
 function fitAvailable(s){return [...new Set(Object.values(s.d).flatMap(v=>v[1]||[]).map(fitSize).filter(Boolean))]}

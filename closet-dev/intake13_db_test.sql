@@ -1,0 +1,30 @@
+begin;
+do $$
+declare u uuid:=gen_random_uuid(); stranger uuid:=gen_random_uuid(); o uuid:=(select id from auth.users where lower(email)='ra1nonit1@gmail.com'); m text:=u::text||'@example.invalid'; inv uuid; d jsonb; arg jsonb; sid text:='s'||replace(gen_random_uuid()::text,'-',''); bid text:='b'||replace(gen_random_uuid()::text,'-',''); iid text:='i'||replace(gen_random_uuid()::text,'-','');
+begin
+ if o is null then raise exception 'No shared owner';end if;
+ insert into auth.users(id,email,email_confirmed_at,is_anonymous) values(u,m,now(),false),(stranger,stranger::text||'@example.invalid',now(),false);
+ perform set_config('request.jwt.claims',json_build_object('sub',o)::text,true);
+ if not cmfrt_private.photo_right13('shared',true) then raise exception 'Owner upload denied';end if;
+ perform public.closet_access12('invite',jsonb_build_object('email',m));
+ select id into inv from cmfrt_private.access12 where email=m;
+ perform set_config('request.jwt.claims',json_build_object('sub',u)::text,true);
+ perform public.closet_access12('accept',jsonb_build_object('id',inv));
+ if not cmfrt_private.photo_right13('shared',false) or cmfrt_private.photo_right13('shared',true) then raise exception 'Viewer photo rights incorrect';end if;
+ d:=public.closet_access12('read','{"room":"shared"}');
+ arg:=jsonb_build_object('room','shared','rev',d->'rev','item',jsonb_build_object('id',iid,'style',sid,'mode',1,'size','XL','person',1,'qty',1,'note','','color','Blue'),'extras',jsonb_build_array(jsonb_build_object('id',bid,'kind','brand','title','Test brand '||bid,'color','','url',''),jsonb_build_object('id',sid,'title','Test shirt '||sid,'section','streetwear','brand',bid,'cat','Tees','color','Blue','url','closet-photo:shared/'||gen_random_uuid()||'.jpg')));
+ begin perform public.closet_access12('add_catalog',arg);raise exception 'Viewer wrote';exception when others then if sqlerrm<>'Permission denied' then raise;end if;end;
+ update cmfrt_private.access12 set rights='a' where id=inv;
+ if not cmfrt_private.photo_right13('shared',true) then raise exception 'Adder cannot upload';end if;
+ perform public.closet_access12('add_catalog',arg);
+ d:=public.closet_access12('read','{"room":"shared"}');
+ if not exists(select 1 from jsonb_array_elements(d->'extra') x where x->>'id'=sid and x->>'brand'=bid) or not exists(select 1 from jsonb_array_elements(d->'items') x where x->>'id'=iid) then raise exception 'Not saved atomically';end if;
+ begin perform public.closet_access12('add_catalog',arg||jsonb_build_object('rev',d->'rev','item',(arg->'item')||jsonb_build_object('id','testpreview123'),'extras',jsonb_build_array(jsonb_build_object('id','testpreview321','kind','preview','title','Test','color','Blue','url','https://example.com/a.jpg','parent',sid))));raise exception 'Adder replaced preview';exception when others then if sqlerrm<>'Invalid or duplicate catalog entry' then raise;end if;end;
+ perform set_config('request.jwt.claims',json_build_object('sub',stranger)::text,true);
+ if cmfrt_private.photo_right13('shared',false) or cmfrt_private.photo_right13('shared',true) or cmfrt_private.photo_right13(u::text,false) or not cmfrt_private.photo_right13(stranger::text,true) then raise exception 'Unexpected outsider photo access';end if;
+ delete from cmfrt_private.access12 where id=inv;
+ perform set_config('request.jwt.claims',json_build_object('sub',u)::text,true);
+ if cmfrt_private.photo_right13('shared',false) then raise exception 'Revoked access remains';end if;
+end $$;
+select 'passed' as intake_and_photo_permission_test;
+rollback;

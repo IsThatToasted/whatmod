@@ -29,7 +29,10 @@ const streetStyles=Object.entries(SW).map(([i,v])=>({...v,i,line:labels[Number(v
 const vsStyles=Object.entries(VS).map(([k,v])=>({i:'vs:'+k,t:v.t,cat:v.cat,line:v.line,number:v.archive?'':k,archive:v.archive,d:Object.fromEntries(Object.entries(v.colors).map(([c,[src,url,code]])=>[c,[src,['XXS','XS','S','M','L','XL','XXL'],url,false,code]]))}))
 const original=Object.entries(D).map(([t,d],i)=>({t,d,i,cat:category(t)}))
 const old=(s,c)=>s.archive||(typeof s.i==='number'&&retiredMap[s.t]?.[c])
-const firstPhoto=(s,c)=>streetPics[s.i+c]||vsPhotos[s.d[c][4]]||(Object.keys(s.d)[0]===c&&localPics.includes(s.i)?closetPhotos[s.i]:photo(s.d[c][0]))
+const firstPhoto=(s,c,extra=state.extra)=>{
+ const override=extra.find(x=>x.kind==='preview'&&x.parent===s.i&&x.color===c&&safePhoto13(x.url))
+ return override?photo(override.url):streetPics[s.i+c]||vsPhotos[s.d[c]?.[4]]||(Object.keys(s.d)[0]===c&&localPics.includes(s.i)?closetPhotos[s.i]:photo(s.d[c]?.[0]))
+}
 // Preview preferences are UI-only; the collection and its sync revision are unchanged.
 const ownedPreview=new Map()
 function ownedColors(s){return [...new Set((s.stack||[]).filter(x=>x.mode===1&&Object.hasOwn(s.d,x.color)).map(x=>x.color))]}
@@ -60,7 +63,7 @@ function route(){
  if($('modal').open)$('modal').close()
  view=0;archiveOnly=false;includeOld=localStorage.getItem(section==='comfrt'?'includeOld':'old:'+section)==='yes'
  $('q').value='';$('sort').selectedIndex=0
- categorySet=section==='vs'?vsOrder:section==='streetwear'?families:order
+ categorySet=categories13(section,state.extra)
  $('cat').innerHTML='<option>All categories</option>'+opts(categorySet)
  $('line').innerHTML='<option>All collections</option>'+opts([...new Set(vsStyles.map(v=>v.line))].sort())
  reset()
@@ -77,7 +80,7 @@ function render(){
 
  const vs=section==='vs',street=section==='streetwear',sizing=section==='sizing'
  $('sections').innerHTML=[['home','Home'],['comfrt','Comfrt'],['streetwear','Streetwear'],['vs','Victoria’s Secret'],['sizing','My fit']].map(([k,n])=>'<a href="#'+k+'" class="'+(section===k?'current':'')+'"'+(section===k?' aria-current="page"':'')+'>'+n+'</a>').join('')
- $('catalogPanel').hidden=sizing||section==='home';$('sizingPanel').hidden=!sizing;$('addStyleBtn').hidden=sizing||section==='home'
+ $('catalogPanel').hidden=sizing||section==='home';$('sizingPanel').hidden=!sizing;$('addStyleBtn').hidden=false
 $('people').innerHTML=names.map((n,i)=>'<button class="'+(who===i?'on':'')+'" onclick="who='+i+';reset()">'+n+'</button>').join('')
  if(section==='home'){homeScreen();return}
  if(sizing){renderSizing();return}
@@ -95,13 +98,11 @@ $('people').innerHTML=names.map((n,i)=>'<button class="'+(who===i?'on':'')+'" on
  $('showOld').textContent=(includeOld||archiveOnly?'Hide ':'Show ')+(vs?'archive':'discontinued')
  $('showOld').setAttribute('aria-pressed',includeOld||archiveOnly)
  $('about').hidden=!vs
- let styles=(vs?vsStyles:street?streetStyles.filter(x=>!brand||brand===x.brand):original).concat(state.extra.filter(x=>!x.kind&&(x.section||'comfrt')===section&&(!brand||brand===x.brand)).map(x=>({t:x.title,i:x.id,d:{[x.color]:[x.url,[]]},cat:x.cat||'Custom',archive:x.archive,line:brands.find(b=>b.id===x.brand)?.title||x.line||'',number:x.number||''})))
- for(let extra of state.extra.filter(a=>a.kind==='variant')){
-  const j=styles.findIndex(s=>s.i===extra.parent)
-  if(j>=0&&!Object.hasOwn(styles[j].d,extra.color)){
-   const v=styles[j];styles[j]={...v,d:{...v.d,[extra.color]:[extra.url,v.d[Object.keys(v.d)[0]][1]]}}
-  }
+ const nextCats=categories13(section,state.extra)
+ if(nextCats.join('|')!==categorySet.join('|')){
+  const selectedCat=$('cat').value;categorySet=nextCats;$('cat').innerHTML='<option>All categories</option>'+opts(categorySet,selectedCat)
  }
+ let styles=catalog13().filter(x=>x.section===section&&(!street||!brand||x.brand===brand))
  let ids=new Set(styles.map(s=>s.i))
  let items=state.items.filter(x=>ids.has(x.style)&&(!who||x.person===who))
 $('people').innerHTML=names.map((n,i)=>'<button class="'+(who===i?'on':'')+'" onclick="who='+i+';reset()">'+n+'</button>').join('')
@@ -158,21 +159,15 @@ ${s.line?'<div class=kicker>'+E(s.line)+' '+(s.number?'· '+E(s.number):'')+'</d
 ${previews.length>1?'<div class=owned-color id=owned-label-'+j+' aria-live=polite>'+E(previewLabel(s,previews))+'</div>':''}
 ${stack?'<button class=stack onclick="detail('+j+')">'+details+'</button>':'<div class=meta><b>'+E(c)+'</b>'+(!archiveOnly&&colors.length>1?'<button onclick="detail('+j+')">+'+(colors.length-1)+' colors</button>':'')+'</div>'}
 ${previews.length>1?'<span class=badge id=owned-retired-'+j+(old(s,c)?'':' hidden')+'>'+(vs?'Archived':'Farewell · No restock')+'</span>':old(s,c)?'<span class=badge>'+(vs?'Archived':'Farewell · No restock')+'</span>':''}${x?'<small style="overflow-wrap:anywhere">'+E(x.note)+'</small>':''}</article>`
- }).join('')||'<div class=empty><h2>'+(street&&!styles.length?'Start your collection':'No matching pieces')+'</h2><button onclick="custom()">＋ Add style</button> <button onclick="route()">Reset filters</button></div>'
+ }).join('')||'<div class=empty><h2>'+(street&&!styles.length?'Start your collection':'No matching pieces')+'</h2><button onclick="custom()">＋ Add item</button> <button onclick="route()">Reset filters</button></div>'
  $('more').innerHTML=limit<rows.length?'<button onclick="limit+=64;render()">Show more · '+(rows.length-limit)+' remaining</button>':''
 }
 const placeholder="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><text x="100" y="100" text-anchor="middle" fill="#745a47">No photo</text></svg>')
-function photo(u){return u?.startsWith('https://cdn.shopify.com/')?u+(u.includes('?')?'&':'?')+'width=660':u}
+function photo(u){if(photoRef13.test(u||''))return privatePhoto13(u);return u?.startsWith('https://cdn.shopify.com/')?u+(u.includes('?')?'&':'?')+'width=660':u}
 function fallback(el,j){el.onerror=null;el.src=placeholder}
 function show(html){$('content').innerHTML=html;if(!$('modal').open)$('modal').showModal()}
 function addShade(j){
- const s=rows[j]
- show('<h2>Add color or print</h2><p>'+E(s.t)+'</p><form id=addShadeForm><label>Color or print<input required maxlength=90 id=newShade></label><label>Photo URL (optional)<input type=url pattern="https://.+" id=shadePic></label><button class=dark>Add color</button> <button type=button onclick="detail('+j+')">Cancel</button></form>')
- $('addShadeForm').onsubmit=e=>{e.preventDefault();const color=$('newShade').value.trim()
- if(!color||Object.keys(s.d).some(c=>norm(c)===norm(color)))return alert('Choose a new color name.')
- state.extra.unshift({id:uid(),title:s.t,kind:'variant',parent:s.i,color,url:$('shadePic').value})
- chosen[s.i]=color;$('q').value='';view=0;archiveOnly=false;if(s.archive)includeOld=true;save()
- detail(rows.findIndex(v=>v.i===s.i),1)}
+ const s=rows[j];intake13({section:s.section||section,brand:s.brand||brand,cat:s.cat,who:($('person')?.selectedIndex??-1)+1||who,mode:($('mode')?.selectedIndex??-1)+1||view||1,style:s.i,camera:false})
 }
 function detail(j,m,edit){
 let s=rows[j],x=edit===undefined?(m?null:s.x):state.items[edit],c=x?.color||s.c
@@ -180,7 +175,7 @@ if(!m&&edit===undefined&&s.stack?.length>1){
  show('<h2>'+E(s.t)+'</h2><p>Choose a piece to edit</p>'+s.stack.map(a=>'<div class="row entry"><span>'+E(a.size)+' × '+a.qty+' · '+E(a.color)+'<br><small>'+names[a.person]+' · '+E(a.note)+'</small></span><button onclick="detail('+j+',0,'+state.items.indexOf(a)+')">Edit</button></div>').join('')+'<button class=dark onclick="detail('+j+','+view+')">＋ Add another size</button>')
  return
 }
-show(`<div class=detail><div><img id=big alt="Style preview"><p id=source></p></div><div><h2>${E(s.t)}</h2><small>${E(s.line)} ${E(s.number)}</small>
+show(`<div class=detail><div><img id=big alt="Style preview"><p id=source></p><button type=button class="fitJump previewFind13" id=findPreview13>Find or update preview</button>${state.extra.some(a=>!a.kind&&a.id===s.i)?'<button type=button class="fitJump previewFind13" id=editStyle13>Edit catalog details</button>':''}</div><div><h2>${E(s.t)}</h2><small>${E(s.line)} ${E(s.number)}</small>
 <button type=button class=fitJump onclick="goFit(${j})">Check my size</button><form id=record><div id=palette></div><label>Color<select id=color>${opts(x?Object.keys(s.d):s.colors,c)}</select></label><button class=plain type=button onclick="addShade(${j})">＋ Missing color or print</button><div class=row><label>For<select id=person>${opts(names.slice(1),names[x?.person||who||(section==='vs'&&!personal?2:1)])}</select></label><label>List<select id=mode>${opts(modes.slice(1),modes[x?.mode||m||view||1])}</select></label></div>
 <div class=row><label>Size<input id=size list=sizes required maxlength=24 placeholder="Choose or type"><datalist id=sizes></datalist><small id=sizeHint></small></label><label>Quantity<input id=qty type=number min=1 max=999 required value="${x?.qty||1}"></label></div>
 <label>Notes<input id=note maxlength=500 placeholder="Price, fit, where to find it…" value="${E(x?.note)}"></label>
@@ -200,11 +195,13 @@ function fillSize(z){
  $('sizeHint').textContent=why
 }
 function preview(){let v=$('color').value,[u,z,h,generic]=s.d[v],img=$('big')
-img.onerror=()=>{img.onerror=()=>{img.onerror=null;img.src=placeholder};img.src=u||placeholder}
+img.onerror=()=>{img.onerror=()=>{img.onerror=null;img.src=placeholder};img.src=photo(u)||placeholder}
 img.src=firstPhoto(s,v)||placeholder;Array.from($('palette').children).forEach((b,i)=>b.classList.toggle('selected',v===s.colors[i]))
 $('sizes').innerHTML=opts(z);fillSize(z)
 $('source').innerHTML=section==='streetwear'?(h?'<small>'+ (s.res?'Resale example · seller description':'Catalog example · availability varies')+'</small><br><a target="_blank" rel="noopener" href="'+E(h)+'">View listing ↗</a>':''):String(s.i).startsWith('vs:')&&h?'<small>'+(s.archive?'Historical resale listing · retirement unconfirmed':E(s.d[v][4])+' · Size suggestions only')+'</small><br><a target="_blank" rel="noopener" href="'+E(h)+'">'+(s.archive?'Archive source':'View product')+'</a>':(old(s,v)?'<a class=badge target=_blank rel=noopener href=https://comfrt.com/collections/clearance>Farewell · No restock</a><br>':'')+(generic?'<small>Style photo · color may vary</small><br>':'')+(h?'<a target=_blank rel=noopener href="https://comfrt.com/products/'+E(h)+'">View on Comfrt</a>':'')}
 preview();$('color').onchange=preview;if(x)$('size').value=x.size
+$('findPreview13').onclick=()=>previewEditor13({...s,collection:s.collection||$('heading').textContent},$('color').value)
+if(state.extra.some(a=>!a.kind&&a.id===s.i))$('editStyle13').onclick=()=>editCatalog13(s.i)
 $('person').onchange=()=>{manualSize=false;if(!x)preview()}
 if(x)$('remove').onclick=()=>{if(confirm('Remove this entry?')){state.items.splice(state.items.indexOf(x),1);$('modal').close();save()}}
 $('record').onsubmit=e=>{e.preventDefault();let entry={id:x?.id||uid(),style:s.i,color:$('color').value,size:$('size').value,person:$('person').selectedIndex+1,mode:$('mode').selectedIndex+1,qty:+$('qty').value,note:$('note').value}
@@ -218,31 +215,14 @@ function addBrand(){
  if(!title||streetBrands().some(b=>norm(b.title)===norm(title)))return alert('Enter a new brand name.')
  let id=uid();state.extra.push({id,title,color:'',url:'',kind:'brand'});$('modal').close();save();location.hash='streetwear/'+id}
 }
-function custom(){
- const vs=section==='vs',street=section==='streetwear'
- show(`<h2>Add a style</h2><form id=newStyle>
- ${street?'<label>Brand<select id=brandPick>'+brands.map(b=>'<option value="'+E(b.id)+'" '+(brand===b.id?'selected':'')+'>'+E(b.title)+'</option>').join('')+'</select></label>':''}
- <label>Style name<input required maxlength=100 id=titleInput></label>
- <label>Category<select id=styleCat>${opts(categorySet,$('cat').value)}</select></label>
- ${vs?'<div class=row><label>Collection<input maxlength=60 id=series></label><label>Style number<input maxlength=35 id=numberInput></label></div><label>Status<select id=historical><option>Listed</option><option>Archived / discontinued</option></select></label>':''}
- <label>Color<input required maxlength=70 id=shade></label><label>Photo link (optional)<input type=url pattern="https://.+" id=link placeholder="https://…"></label><button class=dark>Continue</button></form>`)
- $('newStyle').onsubmit=e=>{e.preventDefault()
- let id=uid(),title=$('titleInput').value.trim(),color=$('shade').value.trim()
- if(!title||!color)return alert('Enter a name and color.')
- if(street&&state.extra.some(x=>x.section==='streetwear'&&x.brand===$('brandPick').value&&norm(x.title)===norm(title)))return alert('This style already exists. Open it to add another color or size.')
- let entry={id,title,color,url:$('link').value,section,cat:$('styleCat').value,brand:street?$('brandPick').value:'',line:vs?$('series').value:'',number:vs?$('numberInput').value:'',archive:vs&&!!$('historical').selectedIndex}
- state.extra.unshift(entry);$('q').value='';$('cat').selectedIndex=0;$('line').selectedIndex=0;archiveOnly=false;view=0
- if(entry.archive)includeOld=true
- if(street&&brand&&entry.brand!==brand){brand=entry.brand;history.replaceState(null,'','#streetwear/'+brand)}
- save();detail(rows.findIndex(r=>r.i===id))}
-}
-function backup(){show(`<h2>Transfer & backup</h2><p>Exports include sizing details and fit notes. Import only a trusted backup for this closet.</p><p>Merge adds new records and updates matching IDs from the file. Replace restores the entire backup, including removals.</p><div class=row><button class=dark id=out>Export backup</button><button onclick="restore(false)">Merge file</button><button onclick="restore(true)">Replace from file</button></div><input hidden type=file accept=".json" id=file>`)
+function custom(){intake13({section,brand,cat:$('cat').value,who,mode:view})}
+function backup(){show(`<h2>Transfer & backup</h2><p>Exports include sizing details, fit notes and photo references. Uploaded images remain in this closet’s private storage. Import only a trusted backup for this closet.</p><p>Merge adds new records and updates matching IDs from the file. Replace restores the entire backup, including removals.</p><div class=row><button class=dark id=out>Export backup</button><button onclick="restore(false)">Merge file</button><button onclick="restore(true)">Replace from file</button></div><input hidden type=file accept=".json" id=file>`)
 $('out').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,...state})],{type:'application/json'}));a.download='Closet-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}}
 function restore(replace){let f=$('file');f.value='';f.onchange=async()=>{try{
 let b=JSON.parse(await f.files[0].text()),str=v=>typeof v==='string',id=v=>str(v)&&/^[a-z][a-z0-9]{6,40}$/.test(v)
 const validVariant=x=>b.extra.some(y=>y.kind==='variant'&&y.parent===x.style&&y.color===x.color)&&(typeof x.style==='number'?!!original[x.style]:streetStyles.concat(vsStyles).some(y=>y.i===x.style)||b.extra.some(y=>!y.kind&&y.id===x.style))
 
-if(!b.extra.every(x=>[x.number,x.line,x.cat].every(v=>v===undefined||str(v)))||b.version!==1||!b.extra.every(x=>id(x.id)&&[x.title,x.color,x.url].every(str)&&(!x.url||x.url.startsWith('https://')))||!b.items.every(x=>id(x.id)&&(Number.isInteger(x.person)&&x.person>0&&x.person<wearerList(b.extra,!personal).length)&&[1,2].includes(x.mode)&&Number.isInteger(x.qty)&&x.qty>0&&[x.size,x.color,x.note].every(str)&&(validVariant(x)||(Number.isInteger(x.style)?Object.keys(Object.values(D)[x.style]).includes(x.color):(streetStyles.concat(vsStyles).some(y=>y.i===x.style&&Object.hasOwn(y.d,x.color))||b.extra.some(y=>y.id===x.style&&y.color===x.color))))))throw Error()
+if(!b.extra.every(x=>[x.number,x.line,x.cat].every(v=>v===undefined||str(v)))||b.version!==1||!b.extra.every(x=>id(x.id)&&[x.title,x.color,x.url].every(str)&&safePhoto13(x.url))||!b.items.every(x=>id(x.id)&&(Number.isInteger(x.person)&&x.person>0&&x.person<wearerList(b.extra,!personal).length)&&[1,2].includes(x.mode)&&Number.isInteger(x.qty)&&x.qty>0&&[x.size,x.color,x.note].every(str)&&(validVariant(x)||(Number.isInteger(x.style)?Object.keys(Object.values(D)[x.style]).includes(x.color):(streetStyles.concat(vsStyles).some(y=>y.i===x.style&&Object.hasOwn(y.d,x.color))||b.extra.some(y=>y.id===x.style&&y.color===x.color))))))throw Error()
 if(!confirm((replace?'Replace this closet with ':'Merge ')+b.items.length+' records?'))return
 for(let k of ['items','extra'])state[k]=[...new Map([...(replace?[]:state[k]),...b[k]].map(x=>[x.id,x])).values()]
 $('modal').close();save()}catch{alert('Choose a valid Comfrt Closet backup.')}};f.click()}
@@ -292,6 +272,7 @@ throw Error()
 }
 const client=makeClient('https://yezhflsqgncywxapqauo.supabase.co','sb_publishable_VXUa9r4pr9TYxtBCOrn1ZQ_kZ-exzlZ',{auth:{storageKey:'cmfrt-session-v4',flowType:'pkce',detectSessionInUrl:false}})
 let identity,personal=false
+startPhotos13()
 const closetTable=()=>personal?'personal_closets':'cmfrt_closet'
 const scoped=q=>personal?q.eq('owner_id',identity):q.eq('id',1)
 async function readRemote(initial=false){
