@@ -56,12 +56,17 @@ function ownedKeys(event,j){
 }
 const streetBrands=()=>labels.map((title,i)=>({title,id:'b'+i})).concat(state.extra.filter(x=>x.kind==='brand'))
 function reset(){limit=64;render()}
+function collectionHref(sec,b='',mode=0){
+ return '#'+sec+(sec==='streetwear'&&b?'/'+b:'')+(['comfrt','streetwear','vs'].includes(sec)?mode===1?'?view=owned':mode===2?'?view=wishlist':'':'')
+}
 function route(){
- let [p,b]=location.hash.slice(1).split('/')
+ const [path,query='']=location.hash.slice(1).split('?')
+ let [p,b]=path.split('/')
  section=['vs','streetwear','sizing','comfrt'].includes(p)?p:'home'
  brand=section==='streetwear'&&/^[a-z0-9]+$/.test(b||'')?b:''
  if($('modal').open)$('modal').close()
- view=0;archiveOnly=false;includeOld=localStorage.getItem(section==='comfrt'?'includeOld':'old:'+section)==='yes'
+ const mode=new URLSearchParams(query).get('view')
+ view=['comfrt','streetwear','vs'].includes(section)?mode==='owned'?1:mode==='wishlist'?2:0:0;archiveOnly=false;includeOld=localStorage.getItem(section==='comfrt'?'includeOld':'old:'+section)==='yes'
  $('q').value='';$('sort').selectedIndex=0
  categorySet=categories13(section,state.extra)
  $('cat').innerHTML='<option>All categories</option>'+opts(categorySet)
@@ -70,7 +75,7 @@ function route(){
 }
 window.addEventListener('hashchange',()=>{if(active)route()})
 for(let id of ['cat','sort','q','line'])$(id).oninput=reset
-function tab(i){archiveOnly=false;view=i;reset()}
+function tab(i){archiveOnly=false;view=i;if(typeof history!=='undefined'&&['comfrt','streetwear','vs'].includes(section))history.replaceState(null,'',collectionHref(section,brand,view));reset()}
 function render(){
  names=wearerList(state.extra,!personal)
  if(!names[who])who=0
@@ -79,7 +84,7 @@ function render(){
  $('home12').hidden=section!=='home'
 
  const vs=section==='vs',street=section==='streetwear',sizing=section==='sizing'
- $('sections').innerHTML=[['home','Home'],['comfrt','Comfrt'],['streetwear','Streetwear'],['vs','Victoria’s Secret'],['sizing','My fit']].map(([k,n])=>'<a href="#'+k+'" class="'+(section===k?'current':'')+'"'+(section===k?' aria-current="page"':'')+'>'+n+'</a>').join('')
+ $('sections').innerHTML=[['home','Home'],['comfrt','Comfrt'],['streetwear','Streetwear'],['vs','Victoria’s Secret'],['sizing','My fit']].map(([k,n])=>'<a href="'+collectionHref(k,'',section==='home'?(who?1:0):view)+'" class="'+(section===k?'current':'')+'"'+(section===k?' aria-current="page"':'')+'>'+n+'</a>').join('')
  $('catalogPanel').hidden=sizing||section==='home';$('sizingPanel').hidden=!sizing;$('addStyleBtn').hidden=false
 $('people').innerHTML=names.map((n,i)=>'<button class="'+(who===i?'on':'')+'" onclick="who='+i+';reset()">'+n+'</button>').join('')
  if(section==='home'){homeScreen();return}
@@ -89,7 +94,7 @@ $('people').innerHTML=names.map((n,i)=>'<button class="'+(who===i?'on':'')+'" on
  if(street&&brand&&!selected)brand=''
  $('heading').textContent=vs?'Victoria’s Secret':street?selected?.title||'Streetwear':'Comfrt'
  $('brands').hidden=!street
- $('brands').innerHTML='<a href="#streetwear" class="'+(!brand?'current':'')+'">All brands</a>'+brands.map(b=>'<a class="'+(brand===b.id?'current':'')+'" href="#streetwear/'+E(b.id)+'">'+E(b.title)+'</a>').join('')+'<button onclick="addBrand()">＋ Add brand</button>'
+ $('brands').innerHTML='<a href="'+collectionHref('streetwear','',view)+'" class="'+(!brand?'current':'')+'">All brands</a>'+brands.map(b=>'<a class="'+(brand===b.id?'current':'')+'" href="'+E(collectionHref('streetwear',b.id,view))+'">'+E(b.title)+'</a>').join('')+'<button onclick="addBrand()">＋ Add brand</button>'
  $('line').hidden=!vs
  $('q').placeholder=vs?'Search style #, color, cut or collection…':'Search styles, colors, or notes…'
  $('showOld').hidden=!!view||street
@@ -159,7 +164,7 @@ ${s.line?'<div class=kicker>'+E(s.line)+' '+(s.number?'· '+E(s.number):'')+'</d
 ${previews.length>1?'<div class=owned-color id=owned-label-'+j+' aria-live=polite>'+E(previewLabel(s,previews))+'</div>':''}
 ${stack?'<button class=stack onclick="detail('+j+')">'+details+'</button>':'<div class=meta><b>'+E(c)+'</b>'+(!archiveOnly&&colors.length>1?'<button onclick="detail('+j+')">+'+(colors.length-1)+' colors</button>':'')+'</div>'}
 ${previews.length>1?'<span class=badge id=owned-retired-'+j+(old(s,c)?'':' hidden')+'>'+(vs?'Archived':'Farewell · No restock')+'</span>':old(s,c)?'<span class=badge>'+(vs?'Archived':'Farewell · No restock')+'</span>':''}${x?'<small style="overflow-wrap:anywhere">'+E(x.note)+'</small>':''}</article>`
- }).join('')||'<div class=empty><h2>'+(street&&!styles.length?'Start your collection':'No matching pieces')+'</h2><button onclick="custom()">＋ Add item</button> <button onclick="route()">Reset filters</button></div>'
+ }).join('')||'<div class=empty><h2>'+(street&&!styles.length?'Start your collection':'No matching pieces')+'</h2><button onclick="custom()">＋ Add item</button> '+(view?'<button onclick="tab(0)">Browse catalog</button> ':'')+'<button onclick="route()">Reset filters</button></div>'
  $('more').innerHTML=limit<rows.length?'<button onclick="limit+=64;render()">Show more · '+(rows.length-limit)+' remaining</button>':''
 }
 const placeholder="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><text x="100" y="100" text-anchor="middle" fill="#745a47">No photo</text></svg>')
@@ -213,7 +218,7 @@ function addBrand(){
  show('<h2>New streetwear brand</h2><form id=brandForm><label>Brand name<input required maxlength=60 id=brandName></label><button class=dark>Add brand</button></form>')
  $('brandForm').onsubmit=e=>{e.preventDefault();let title=$('brandName').value.trim()
  if(!title||streetBrands().some(b=>norm(b.title)===norm(title)))return alert('Enter a new brand name.')
- let id=uid();state.extra.push({id,title,color:'',url:'',kind:'brand'});$('modal').close();save();location.hash='streetwear/'+id}
+ let id=uid();state.extra.push({id,title,color:'',url:'',kind:'brand'});$('modal').close();save();location.hash=collectionHref('streetwear',id,view)}
 }
 function custom(){intake13({section,brand,cat:$('cat').value,who,mode:view})}
 function backup(){show(`<h2>Transfer & backup</h2><p>Exports include sizing details, fit notes and photo references. Uploaded images remain in this closet’s private storage. Import only a trusted backup for this closet.</p><p>Merge adds new records and updates matching IDs from the file. Replace restores the entire backup, including removals.</p><div class=row><button class=dark id=out>Export backup</button><button onclick="restore(false)">Merge file</button><button onclick="restore(true)">Replace from file</button></div><input hidden type=file accept=".json" id=file>`)

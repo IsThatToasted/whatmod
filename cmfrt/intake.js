@@ -269,7 +269,7 @@ function intake13(ctx={},guestCtx=null){
    p.dispose();$('modal').close()
    // Preserve the selected wearer and list when possible, and jump to the new piece's collection.
    section=secVal;brand=section==='streetwear'?b:'';categorySet=categories13(section,state.extra)
-   history.replaceState(null,'','#'+section+(brand?'/'+brand:''))
+   history.replaceState(null,'',collectionHref(section,brand,item.mode))
    $('cat').innerHTML='<option>All categories</option>'+opts(categorySet);$('cat').value=catVal||s?.cat||'All categories'
    $('line').innerHTML='<option>All collections</option>'+opts([...new Set(vsStyles.map(x=>x.line))].sort());$('line').selectedIndex=0
    $('q').value='';$('sort').selectedIndex=0;archiveOnly=false;view=item.mode
@@ -325,6 +325,6 @@ function editCatalog13(id){
   if(catalog13().some(a=>a.i!==id&&a.section===sec.value&&(sec.value!=='streetwear'||a.brand===newBrand)&&same13(a.t,title)))return $('editCatalogStatus13').textContent='A style with this name already exists in that collection. Use a distinct name.'
   Object.assign(x,{title,cat:category,section:sec.value,brand:newBrand,line:$('editLine13').value.trim(),number:$('editNumber13').value.trim(),archive:$('editArchive13').value==='1'})
   for(const a of state.extra)if(a.parent===id&&(a.kind==='variant'||a.kind==='preview'))a.title=title
-  $('modal').close();history.replaceState(null,'','#'+sec.value+(newBrand?'/'+newBrand:''));route();save()
+  $('modal').close();history.replaceState(null,'',collectionHref(sec.value,newBrand,view));route();save()
  }
 }
