@@ -172,7 +172,7 @@ if(!m&&edit===undefined&&s.stack?.length>1){
  return
 }
 show(`<div class=detail><div><img id=big alt="Style preview"><p id=source></p></div><div><h2>${E(s.t)}</h2><small>${E(s.line)} ${E(s.number)}</small>
-<form id=record><div id=palette></div><label>Color<select id=color>${opts(x?Object.keys(s.d):s.colors,c)}</select></label><button class=plain type=button onclick="addShade(${j})">＋ Missing color or print</button><div class=row><label>For<select id=person>${opts(names.slice(1),names[x?.person||who||(section==='vs'?2:1)])}</select></label><label>List<select id=mode>${opts(modes.slice(1),modes[x?.mode||m||view||1])}</select></label></div>
+<button type=button class=fitJump onclick="goFit(${j})">Check my size</button><form id=record><div id=palette></div><label>Color<select id=color>${opts(x?Object.keys(s.d):s.colors,c)}</select></label><button class=plain type=button onclick="addShade(${j})">＋ Missing color or print</button><div class=row><label>For<select id=person>${opts(names.slice(1),names[x?.person||who||(section==='vs'?2:1)])}</select></label><label>List<select id=mode>${opts(modes.slice(1),modes[x?.mode||m||view||1])}</select></label></div>
 <div class=row><label>Size<input id=size list=sizes required maxlength=24 placeholder="Choose or type"><datalist id=sizes></datalist></label><label>Quantity<input id=qty type=number min=1 max=999 required value="${x?.qty||1}"></label></div>
 <label>Notes<input id=note maxlength=500 placeholder="Price, fit, where to find it…" value="${E(x?.note)}"></label>
 <div class=row><button class=dark>${x?'Save changes':'Add to list'}</button>${x?'<button type=button id=remove>Remove</button><button type=button onclick="detail('+j+','+(view||1)+')">Add another</button>':''}</div></form><br>
@@ -218,13 +218,14 @@ function custom(){
  if(street&&brand&&entry.brand!==brand){brand=entry.brand;history.replaceState(null,'','#streetwear/'+brand)}
  save();detail(rows.findIndex(r=>r.i===id))}
 }
-function backup(){show(`<h2>Transfer & backup</h2><p>Export both profiles or transfer a previous backup. On the hosted site, changes affect both people.</p><p>Merge adds new records and updates matching IDs from the file. Replace restores the entire backup, including removals.</p><div class=row><button class=dark id=out>Export backup</button><button onclick="restore(false)">Merge file</button><button onclick="restore(true)">Replace from file</button></div><input hidden type=file accept=".json" id=file>`)
+function backup(){show(`<h2>Transfer & backup</h2><p>Exports include sizing details and fit notes. Import only a trusted backup for this closet.</p><p>Merge adds new records and updates matching IDs from the file. Replace restores the entire backup, including removals.</p><div class=row><button class=dark id=out>Export backup</button><button onclick="restore(false)">Merge file</button><button onclick="restore(true)">Replace from file</button></div><input hidden type=file accept=".json" id=file>`)
 $('out').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,...state})],{type:'application/json'}));a.download='Closet-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}}
 function restore(replace){let f=$('file');f.value='';f.onchange=async()=>{try{
 let b=JSON.parse(await f.files[0].text()),str=v=>typeof v==='string',id=v=>str(v)&&/^[a-z][a-z0-9]{6,40}$/.test(v)
 const validVariant=x=>b.extra.some(y=>y.kind==='variant'&&y.parent===x.style&&y.color===x.color)&&(typeof x.style==='number'?!!original[x.style]:streetStyles.concat(vsStyles).some(y=>y.i===x.style)||b.extra.some(y=>!y.kind&&y.id===x.style))
+if(personal&&(b.items.some(x=>x.person!==1)||b.extra.some(x=>x.person===2||x.id==='fitprofile2')))throw Error()
 if(!b.extra.every(x=>[x.number,x.line,x.cat].every(v=>v===undefined||str(v)))||b.version!==1||!b.extra.every(x=>id(x.id)&&[x.title,x.color,x.url].every(str)&&(!x.url||x.url.startsWith('https://')))||!b.items.every(x=>id(x.id)&&[1,2].includes(x.person)&&[1,2].includes(x.mode)&&Number.isInteger(x.qty)&&x.qty>0&&[x.size,x.color,x.note].every(str)&&(validVariant(x)||(Number.isInteger(x.style)?Object.keys(Object.values(D)[x.style]).includes(x.color):(streetStyles.concat(vsStyles).some(y=>y.i===x.style&&Object.hasOwn(y.d,x.color))||b.extra.some(y=>y.id===x.style&&y.color===x.color))))))throw Error()
-if(!confirm((replace?'Replace both profiles with ':'Merge ')+b.items.length+' records?'))return
+if(!confirm((replace?'Replace this closet with ':'Merge ')+b.items.length+' records?'))return
 for(let k of ['items','extra'])state[k]=[...new Map([...(replace?[]:state[k]),...b[k]].map(x=>[x.id,x])).values()]
 $('modal').close();save()}catch{alert('Choose a valid Comfrt Closet backup.')}};f.click()}
 if(!cloud)window.onstorage=e=>{if(e.key===key&&e.newValue){$('modal').close();state=JSON.parse(e.newValue);render()}}
@@ -258,7 +259,7 @@ if(!remote?.items||!remote.extra)throw Error()
 if($('modal').open)return
 let before=structuredClone(state),next=merge(remote,before,base)
 if(!equal(next,remote)){
-let {data,error}=await client.from('cmfrt_closet').update({body:next,rev:rev+1}).eq('id',1).eq('rev',rev).select('rev').abortSignal(AbortSignal.timeout(12000))
+let {data,error}=await scoped(client.from(closetTable()).update({body:next,rev:rev+1})).eq('rev',rev).select('rev').abortSignal(AbortSignal.timeout(12000))
 if(error)throw error
 if(!data.length)continue
 }
@@ -266,23 +267,36 @@ let combined=merge(next,state,before)
 base=next
 localStorage.setItem(key+'base',JSON.stringify(base))
 if(!equal(state,combined)){state=combined;localStorage.setItem(key,JSON.stringify(state));if(!$('modal').open)render();else $('modal').addEventListener('close',render,{once:true})}
-if(equal(state,base)){statusText('Shared · Synced');return}
+if(equal(state,base)){statusText(personal?'Private · Synced':'Shared · Synced');return}
 }
 throw Error()
 }catch{statusText('Sync paused · Retrying')}finally{busy=false}
 }
 const client=makeClient('https://yezhflsqgncywxapqauo.supabase.co','sb_publishable_VXUa9r4pr9TYxtBCOrn1ZQ_kZ-exzlZ',{auth:{storageKey:'cmfrt-session-v4',flowType:'pkce',detectSessionInUrl:false}})
-let identity
-async function readRemote(){
- const {data,error}=await client.from('cmfrt_closet').select('rev,body').eq('id',1).abortSignal(AbortSignal.timeout(12000)).maybeSingle()
+let identity,personal=false
+const closetTable=()=>personal?'personal_closets':'cmfrt_closet'
+const scoped=q=>personal?q.eq('owner_id',identity):q.eq('id',1)
+async function readRemote(initial=false){
+ const {data,error}=await scoped(client.from(closetTable()).select('rev,body')).abortSignal(AbortSignal.timeout(12000)).maybeSingle()
  if(error)throw error
- if(!data)throw Error('This account does not have closet access. Choose a different Google account.')
+ if(!data&&initial&&!personal){
+  personal=true
+  names=['','Me']
+  who=fitPerson=1
+  $('people').hidden=true
+  $('personMode').textContent='My closet'
+  const init=await client.from('personal_closets').upsert({owner_id:identity},{onConflict:'owner_id',ignoreDuplicates:true})
+  if(init.error)throw init.error
+  return readRemote()
+ }
+ if(!data)throw Error('Closet unavailable. Please reload.')
  return data
 }
 async function start(user){
  identity=user.id
- key='cmfrt-cache-'+identity
- const {body}=await readRemote()
+ personal=false
+ const {body}=await readRemote(true)
+ key=(personal?'personal-v1-':'cmfrt-cache-')+identity
  let last=JSON.parse(localStorage.getItem(key+'base')||'null')
  let cached=JSON.parse(localStorage.getItem(key)||'null')
  state=last&&cached?merge(body,cached,last):structuredClone(body)
@@ -292,8 +306,8 @@ async function start(user){
  active=true
  $('login').hidden=true;$('password').value='';$('closetApp').hidden=false
  route();statusText('Connecting…')
- client.channel('closet-v4').on('postgres_changes',{event:'UPDATE',schema:'public',table:'cmfrt_closet'},()=>syncNow()).subscribe()
- setInterval(syncNow,15000)
+ if(!personal)client.channel('closet-v4').on('postgres_changes',{event:'UPDATE',schema:'public',table:'cmfrt_closet'},()=>syncNow()).subscribe()
+ setInterval(syncNow,personal?120000:15000)
  document.addEventListener('visibilitychange',syncNow)
  window.addEventListener('online',syncNow)
  $('modal').addEventListener('close',syncNow)
@@ -314,7 +328,7 @@ googleButton.type='button'
 googleButton.style.cssText='width:100%;font-size:16px;gap:12px;border-radius:24px;font-weight:500'
 googleButton.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" style="stroke:none;width:21px;height:21px"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76A6.63 6.63 0 0 1 5.8 14.1H2.14v2.84A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.14a11 11 0 0 0 0 9.88Z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.56 10.56 0 0 0 12 1a11 11 0 0 0-9.86 6.06L5.8 9.9A6.58 6.58 0 0 1 12 5.38Z"/></svg>Continue with Google'
 const intro=$('login').querySelector('p')
-intro.textContent='Choose the Google account you use for our shared closet.'
+intro.textContent='Sign in to open your closet.'
 const divider=document.createElement('p')
 divider.className='meta'
 divider.textContent='Or sign in with email'
@@ -350,3 +364,11 @@ async function loginNow(auto){
 }
 $('login').onsubmit=e=>{e.preventDefault();loginNow(false)}
 loginNow(true)
+
+function goFit(j){
+ const s=rows[j]
+ fitFilter={brand:section==='vs'?'Victoria’s Secret':section==='streetwear'?s.line:'Comfrt',q:s.number||s.t,category:'All categories',known:false,owned:false}
+ fitLimit=12
+ $('modal').close()
+ location.hash='sizing'
+}
