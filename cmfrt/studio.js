@@ -66,12 +66,16 @@ function guest(room){attempt(async()=>{
  if(r.includes('s'))$('share12').onclick=()=>attempt(async()=>{const email=prompt('Viewer email · invite appears in People');if(email){await access('invite',{room,email});alert('Invitation added.')}})
  function editor(x){
  const a=x&&all.find(a=>a.i===x.style)
- show('<h2>'+E(x?a?.t||'Edit piece':'Add piece')+'</h2><form id=gform>'+(x?'':'<label>Style<select id=gstyle>'+opts(all.map(label))+'</select></label>')+'<label>For<select id=gperson>'+opts(n.slice(1),n[x?.person||1])+'</select></label><label>List<select id=gmode>'+opts(modes.slice(1),modes[x?.mode||1])+'</select></label><label>Color<select id=gcolor></select></label><label>Size<input required id=gsize maxlength=24 value="'+E(x?.size)+'"></label><label>Quantity<input type=number required min=1 max=999 id=gqty value="'+(x?.qty||1)+'"></label><label>Notes<input id=gnote maxlength=500 value="'+E(x?.note)+'"></label><button class=dark>Save</button> <button type=button id=cancel12>Back</button></form>')
+ show('<h2>'+E(x?a?.t||'Edit piece':'Add piece')+'</h2><form id=gform>'+(x?'':'<label>Style<select id=gstyle>'+opts(all.map(label))+'</select></label>')+'<label>For<select id=gperson>'+opts(n.slice(1),n[x?.person||1])+'</select></label><label>List<select id=gmode>'+opts(modes.slice(1),modes[x?.mode||1])+'</select></label><label>Color<select id=gcolor></select></label>'+sizeField15('gsize')+'<label>Quantity<input type=number required min=1 max=999 id=gqty value="'+(x?.qty||1)+'"></label><label>Notes<input id=gnote maxlength=500 value="'+E(x?.note)+'"></label><button class=dark>Save</button> <button type=button id=cancel12>Back</button></form>')
  const current=()=>x?a:all[$('gstyle').selectedIndex]
  function colors(){let s=current();$('gcolor').innerHTML=opts([...new Set([...Object.keys(s?.d||{}),...g.extra.filter(y=>y.kind==='variant'&&y.parent===s?.i).map(y=>y.color),x?.color].filter(Boolean))],x?.color)}
- colors();if(!x)$('gstyle').onchange=colors
+ const sizePicker=wireSize15('gsize')
+ const updateSizes=(preferred)=>{const s=current(),listed=s?.d?.[$('gcolor').value]?.[1]||Object.values(s?.d||{})[0]?.[1]||[];sizePicker.update(sizeOptions15(s,listed),preferred)}
+ colors();updateSizes(x?.size||'')
+ $('gcolor').onchange=()=>updateSizes()
+ if(!x)$('gstyle').onchange=()=>{colors();updateSizes()}
  $('cancel12').onclick=()=>guest(room)
- $('gform').onsubmit=e=>{e.preventDefault();attempt(async()=>{await access(x?'edit':'add',{room,rev:g.rev,item:{id:x?.id||uid(),style:x?.style??current().i,mode:$('gmode').selectedIndex+1,person:$('gperson').selectedIndex+1,size:$('gsize').value,qty:+$('gqty').value,note:$('gnote').value,color:$('gcolor').value}});guest(room)})}
+ $('gform').onsubmit=e=>{e.preventDefault();if(!sizePicker.value)return alert('Choose a size or enter a custom size.');attempt(async()=>{await access(x?'edit':'add',{room,rev:g.rev,item:{id:x?.id||uid(),style:x?.style??current().i,mode:$('gmode').selectedIndex+1,person:$('gperson').selectedIndex+1,size:sizePicker.value,qty:+$('gqty').value,note:$('gnote').value,color:$('gcolor').value}});guest(room)})}
  }
  if(r.includes('a'))$('add12').onclick=()=>intake13({}, {room,data:g})
  function draw(){

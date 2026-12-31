@@ -1,3 +1,43 @@
+// Size selection preserves catalog labels and supports uncommon or previously saved sizes.
+const otherSize15='__other_size__'
+function sizeOptions15(style,listed=[]){
+ const supplied=[...new Set((listed||[]).map(x=>String(x).trim()).filter(x=>x&&x.toLowerCase()!=='other'&&x!==otherSize15))]
+ if(supplied.length)return supplied
+ const alpha=['XXS','XS','S','M','L','XL','2X','3X','4X','5X','6X','7X','One size']
+ const type=fitType(style||{cat:'',t:'',collection:''})
+ if(type==='bra')return Array.from({length:13},(_,i)=>28+i*2).flatMap(b=>['AA','A','B','C','D','DD','DDD','F','G','H','I','J','K'].map(c=>b+c))
+ if(type==='bottom'&&/denim|jeans|trouser|bottoms|other pants/i.test((style?.cat||'')+' '+(style?.t||'')))return alpha.concat(Array.from({length:15},(_,i)=>String(22+i*2)))
+ if(style?.cat==='Footwear'||/\b(?:shoes?|sneakers?|slippers?|slides?)\b/i.test(style?.t||''))return ['One size',...Array.from({length:23},(_,i)=>String(4+i*.5))]
+ if(style?.cat==='Kids')return alpha.concat(['2T','3T','4T','5T','6','7','8','10','12','14','16'])
+ if(style?.cat==='Home')return ['One size','Twin','Twin XL','Full','Queen','King','California King','Standard']
+ return alpha
+}
+function sizeField15(id,label='Size',hint='',required=true){
+ return '<div class="sizeField15"><label for="'+id+'">'+E(label)+'<select id="'+id+'" '+(required?'required':'')+'><option value="">Choose size</option><option value="'+otherSize15+'">Other</option></select></label><label id="'+id+'CustomWrap" for="'+id+'Custom" hidden>Other size<input id="'+id+'Custom" disabled maxlength=24 placeholder="Enter custom size"></label>'+(hint?'<small id="'+hint+'"></small>':'')+'</div>'
+}
+function wireSize15(id,onManual=()=>{}){
+ const select=$(id),custom=$(id+'Custom'),wrap=$(id+'CustomWrap')
+ const get=()=>select.value===otherSize15?custom.value.trim():select.value
+ function toggle(focus=false){
+  const show=select.value===otherSize15,wasHidden=wrap.hidden
+  wrap.hidden=!show;custom.disabled=!show;custom.required=show
+  if(focus&&show&&wasHidden)custom.focus?.()
+ }
+ function update(values,preferred){
+  const keep=preferred===undefined,wasOther=keep&&select.value===otherSize15
+  const value=keep?get():String(preferred??'')
+  const choices=[...new Set(values)].filter(v=>v&&v!==otherSize15)
+  select.innerHTML='<option value="">Choose size</option>'+choices.map(v=>'<option value="'+E(v)+'">'+E(v)+'</option>').join('')+'<option value="'+otherSize15+'">Other</option>'
+  const matched=choices.find(v=>v===value)||choices.find(v=>v.toLowerCase()===value.toLowerCase())
+  if(wasOther||value&&!matched){select.value=otherSize15;custom.value=value}
+  else{select.value=matched||'';custom.value=''}
+  toggle()
+ }
+ function changed(){toggle(true);onManual()}
+ select.oninput=changed;select.onchange=changed;custom.oninput=onManual
+ toggle()
+ return {update,get value(){return get()}}
+}
 // Catalog intake, matching, and private photo previews.
 const photoBucket13='closet-photos', photoPrefix13='closet-photo:'
 const photoRef13=/^closet-photo:(shared|[a-f0-9-]{36})\/[a-f0-9-]{36}\.jpg$/
@@ -153,10 +193,11 @@ function intake13(ctx={},guestCtx=null){
  photoFields13('intakePhoto13')+
  '<div class="intakeGrid13"><label>Collection<select id=intakeSection13><option value=comfrt>Comfrt</option><option value=streetwear>Streetwear</option><option value=vs>Victoria’s Secret</option></select></label><label id=intakeBrandWrap13 hidden>Brand<select id=intakeBrand13></select></label><label id=intakeNewBrandWrap13 hidden>New brand<input id=intakeNewBrand13 maxlength=60 placeholder="Brand name"></label><label>Category<select id=intakeCat13></select></label><label id=intakeNewCatWrap13 hidden>New category<input id=intakeNewCat13 maxlength=80 placeholder="e.g. Dresses"></label></div>'+
  '<label>Style name or style number<input id=intakeTitle13 maxlength=100 required placeholder="e.g. Signature Hoodie" autocomplete=off></label><div id=intakeMatches13 aria-live=polite></div><div id=intakeSelected13 hidden></div>'+
- '<div class="intakeGrid13"><label>Color or print<input id=intakeColor13 required maxlength=90 placeholder="e.g. Black" list=intakeColors13><datalist id=intakeColors13></datalist></label><label>For<select id=intakePerson13>'+opts(wearers.slice(1),wearers[defaults.wearer])+'</select></label><label>List<select id=intakeMode13>'+opts(modes.slice(1),modes[defaults.mode])+'</select></label><label>Size<input id=intakeSize13 required maxlength=24 list=intakeSizes13 placeholder="Choose or type"><datalist id=intakeSizes13></datalist><small id=intakeSizeHint13></small></label><label>Quantity<input type=number id=intakeQty13 min=1 max=999 value=1 required></label></div>'+
+ '<div class="intakeGrid13"><label>Color or print<input id=intakeColor13 required maxlength=90 placeholder="e.g. Black" list=intakeColors13><datalist id=intakeColors13></datalist></label><label>For<select id=intakePerson13>'+opts(wearers.slice(1),wearers[defaults.wearer])+'</select></label><label>List<select id=intakeMode13>'+opts(modes.slice(1),modes[defaults.mode])+'</select></label>'+sizeField15('intakeSize13','Size','intakeSizeHint13')+'<label>Quantity<input type=number id=intakeQty13 min=1 max=999 value=1 required></label></div>'+
  '<details class=intakeMore13><summary>More details &amp; web preview</summary><div class="intakeGrid13"><label>Collection / release<input id=intakeLine13 maxlength=60 placeholder="Optional"></label><label>Style number<input id=intakeNumber13 maxlength=35 placeholder="Optional"></label><label>Status<select id=intakeArchive13><option value=0>Current / unknown</option><option value=1>Discontinued</option></select></label></div><div class="row intakePhotoButtons13"><a class=btn id=intakeSearch13 target=_blank rel=noopener>Search for a product image ↗</a></div><label>Image link (optional)<input id=intakeUrl13 type=url maxlength=2048 placeholder="https://…" pattern="https://.+"></label><button type=button id=intakeLinkCheck13>Check image link</button><small id=intakeLinkMessage13 role=status></small><img hidden id=intakeLinkImage13 class=linkImage13 alt="Web image preview"><small>An image link takes priority over a photo. Uploaded photos stay private in your closet.</small><label>Notes<input id=intakeNote13 maxlength=500 placeholder="Fit, price, where you bought it…"></label></details>'+
  '<p id=intakeStatus13 class=intakeStatus13 role=status></p><div class="intakeFooter13"><button class=dark id=intakeSave13>Save piece</button><button type=button id=intakeCancel13>Cancel</button></div></form></div>')
- const sec=$('intakeSection13'),brandSel=$('intakeBrand13'),cat=$('intakeCat13'),title=$('intakeTitle13'),color=$('intakeColor13'),person=$('intakePerson13'),size=$('intakeSize13'),form=$('intakeForm13'),status=$('intakeStatus13'),p=wirePhoto13('intakePhoto13')
+ const sec=$('intakeSection13'),brandSel=$('intakeBrand13'),cat=$('intakeCat13'),title=$('intakeTitle13'),color=$('intakeColor13'),person=$('intakePerson13'),form=$('intakeForm13'),status=$('intakeStatus13'),p=wirePhoto13('intakePhoto13')
+ const sizePicker=wireSize15('intakeSize13',()=>{manualSize=true;$('intakeSizeHint13').textContent=''})
  linkCheck13('intakeUrl13','intakeLinkCheck13','intakeLinkMessage13','intakeLinkImage13')
  const opt=(value,label)=>'<option value="'+E(value)+'">'+E(label)+'</option>'
  const selBrand=()=>brandSel.value==='__new'?'':brandSel.value
@@ -177,8 +218,8 @@ function intake13(ctx={},guestCtx=null){
  }
  function updateSize(){
   const availableSizes=available(),s=selected||{i:'new',t:title.value,cat:categoryValue(),collection:brandName(),d:{}}
-  $('intakeSizes13').innerHTML=opts(availableSizes.length?availableSizes:fitType(s)==='bra'?[]:['XXS','XS','S','M','L','XL','2X','3X','4X','One size'])
-  if(manualSize)return
+  const choices=sizeOptions15(s,availableSizes)
+  if(manualSize){sizePicker.update(choices);return}
   let rec=['','Choose or type your size']
   if(!guestCtx){rec=suggest(s,person.selectedIndex+1,availableSizes)}
   else{
@@ -186,7 +227,7 @@ function intake13(ctx={},guestCtx=null){
    if(prior&&(!availableSizes.length||availableSizes.some(a=>fitSize(a)===fitSize(prior.size))))rec=[availableSizes.find(a=>fitSize(a)===fitSize(prior.size))||prior.size,'Previously owned in this style']
   }
   if(!rec[0]&&fitType(s)==='special'&&availableSizes.length===1)rec=[availableSizes[0],'Only listed size']
-  size.value=rec[0]||'';$('intakeSizeHint13').textContent=rec[1]
+  sizePicker.update(choices,rec[0]||'');$('intakeSizeHint13').textContent=rec[1]
  }
  function matches(){
   if(selected)return
@@ -223,14 +264,13 @@ function intake13(ctx={},guestCtx=null){
  color.oninput=()=>{updateSize();searchLink()}
  $('intakeNumber13').oninput=searchLink
  person.onchange=()=>{manualSize=false;updateSize()}
- size.oninput=()=>{manualSize=true;$('intakeSizeHint13').textContent=''}
  $('intakeCancel13').onclick=()=>{if(!saving){p.dispose();if(guestCtx)guest(guestCtx.room);else $('modal').close()}}
  if(ctx.style!==undefined){const pre=all.find(s=>s.i===ctx.style);if(pre)selectStyle(pre)}
  updateSize();searchLink()
  form.onsubmit=async e=>{
   e.preventDefault();if(saving)return
   status.textContent=''
-  const secVal=sec.value,catVal=categoryValue(),rawTitle=title.value.trim(),rawColor=color.value.trim(),sizeVal=size.value.trim(),url=$('intakeUrl13').value.trim(),room=guestCtx?.room||room13()
+  const secVal=sec.value,catVal=categoryValue(),rawTitle=title.value.trim(),rawColor=color.value.trim(),sizeVal=sizePicker.value,url=$('intakeUrl13').value.trim(),room=guestCtx?.room||room13()
   let b=selBrand(),newBrand=$('intakeNewBrand13').value.trim(),s=selected
   if(!rawTitle||!rawColor||!sizeVal)return status.textContent='Enter a style, color and size.'
   if(secVal==='streetwear'&&!b&&(!newBrand||brandSel.value!=='__new'))return status.textContent='Choose a brand or enter a new one.'

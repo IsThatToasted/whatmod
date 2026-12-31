@@ -182,7 +182,7 @@ if(!m&&edit===undefined&&s.stack?.length>1){
 }
 show(`<div class=detail><div><img id=big alt="Style preview"><p id=source></p><button type=button class="fitJump previewFind13" id=findPreview13>Find or update preview</button>${state.extra.some(a=>!a.kind&&a.id===s.i)?'<button type=button class="fitJump previewFind13" id=editStyle13>Edit catalog details</button>':''}</div><div><h2>${E(s.t)}</h2><small>${E(s.line)} ${E(s.number)}</small>
 <button type=button class=fitJump onclick="goFit(${j})">Check my size</button><form id=record><div id=palette></div><label>Color<select id=color>${opts(x?Object.keys(s.d):s.colors,c)}</select></label><button class=plain type=button onclick="addShade(${j})">＋ Missing color or print</button><div class=row><label>For<select id=person>${opts(names.slice(1),names[x?.person||who||(section==='vs'&&!personal?2:1)])}</select></label><label>List<select id=mode>${opts(modes.slice(1),modes[x?.mode||m||view||1])}</select></label></div>
-<div class=row><label>Size<input id=size list=sizes required maxlength=24 placeholder="Choose or type"><datalist id=sizes></datalist><small id=sizeHint></small></label><label>Quantity<input id=qty type=number min=1 max=999 required value="${x?.qty||1}"></label></div>
+<div class=row>${sizeField15('size','Size','sizeHint')}<label>Quantity<input id=qty type=number min=1 max=999 required value="${x?.qty||1}"></label></div>
 <label>Notes<input id=note maxlength=500 placeholder="Price, fit, where to find it…" value="${E(x?.note)}"></label>
 <div class=row><button class=dark>${x?'Save changes':'Add to list'}</button>${x?'<button type=button id=remove>Remove</button><button type=button onclick="detail('+j+','+(view||1)+')">Add another</button>':''}</div></form><br>
 ${s.list.map(y=>'<div class="row entry"><span>'+names[y.person]+' · '+modes[y.mode]+'<br><small>'+E(y.color)+' · '+E(y.size)+' × '+y.qty+'</small></span><button onclick="detail('+j+',0,'+state.items.indexOf(y)+')">Edit</button></div>').join('')}</div></div>`)
@@ -191,25 +191,26 @@ if((section==='vs'||section==='streetwear')&&s.colors.length>1){
  $('palette').innerHTML=s.colors.map((c,i)=>'<button type=button aria-label="'+E(c)+'" title="'+E(c)+'"><img loading=lazy alt="'+E(c)+'" src="'+E(firstPhoto(s,c)||placeholder)+'"></button>').join('')
  Array.from($('palette').children).forEach((b,i)=>b.onclick=()=>{$('color').value=s.colors[i];preview()})
 }
-let manualSize=false
-$('size').oninput=()=>{manualSize=true;$('sizeHint').textContent=''}
+let manualSize=!!x
+const sizePicker=wireSize15('size',()=>{manualSize=true;$('sizeHint').textContent=''})
 function fillSize(z){
- if(x||manualSize)return
+ const choices=sizeOptions15(s,z)
+ if(manualSize){sizePicker.update(choices);return}
  const [size,why]=suggest(s,$('person').selectedIndex+1,z)
- $('size').value=size||''
+ sizePicker.update(choices,size||'')
  $('sizeHint').textContent=why
 }
 function preview(){let v=$('color').value,[u,z,h,generic]=s.d[v],img=$('big')
 img.onerror=()=>{img.onerror=()=>{img.onerror=null;img.src=placeholder};img.src=photo(u)||placeholder}
 img.src=firstPhoto(s,v)||placeholder;Array.from($('palette').children).forEach((b,i)=>b.classList.toggle('selected',v===s.colors[i]))
-$('sizes').innerHTML=opts(z);fillSize(z)
+fillSize(z)
 $('source').innerHTML=section==='streetwear'?(h?'<small>'+ (s.res?'Resale example · seller description':'Catalog example · availability varies')+'</small><br><a target="_blank" rel="noopener" href="'+E(h)+'">View listing ↗</a>':''):String(s.i).startsWith('vs:')&&h?'<small>'+(s.archive?'Historical resale listing · retirement unconfirmed':E(s.d[v][4])+' · Size suggestions only')+'</small><br><a target="_blank" rel="noopener" href="'+E(h)+'">'+(s.archive?'Archive source':'View product')+'</a>':(old(s,v)?'<a class=badge target=_blank rel=noopener href=https://comfrt.com/collections/clearance>Farewell · No restock</a><br>':'')+(generic?'<small>Style photo · color may vary</small><br>':'')+(h?'<a target=_blank rel=noopener href="https://comfrt.com/products/'+E(h)+'">View on Comfrt</a>':'')}
-preview();$('color').onchange=preview;if(x)$('size').value=x.size
+preview();$('color').onchange=preview;if(x)sizePicker.update(sizeOptions15(s,s.d[c]?.[1]),x.size)
 $('findPreview13').onclick=()=>previewEditor13({...s,collection:s.collection||$('heading').textContent},$('color').value)
 if(state.extra.some(a=>!a.kind&&a.id===s.i))$('editStyle13').onclick=()=>editCatalog13(s.i)
-$('person').onchange=()=>{manualSize=false;if(!x)preview()}
+$('person').onchange=()=>{if(!x){manualSize=false;preview()}}
 if(x)$('remove').onclick=()=>{if(confirm('Remove this entry?')){state.items.splice(state.items.indexOf(x),1);$('modal').close();save()}}
-$('record').onsubmit=e=>{e.preventDefault();let entry={id:x?.id||uid(),style:s.i,color:$('color').value,size:$('size').value,person:$('person').selectedIndex+1,mode:$('mode').selectedIndex+1,qty:+$('qty').value,note:$('note').value}
+$('record').onsubmit=e=>{e.preventDefault();if(!sizePicker.value)return alert('Choose a size or enter a custom size.');let entry={id:x?.id||uid(),style:s.i,color:$('color').value,size:sizePicker.value,person:$('person').selectedIndex+1,mode:$('mode').selectedIndex+1,qty:+$('qty').value,note:$('note').value}
 if(x)Object.assign(x,entry);else state.items.unshift(entry)
 chosen[s.i]=entry.color;$('modal').close();save()}
 }
