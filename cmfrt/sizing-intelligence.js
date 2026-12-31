@@ -303,3 +303,29 @@ function smartRelated(s,person,all){
  // Related pieces only contribute if their confirmed sizes agree.
  return matches.length&&matches.every(x=>x.size===matches[0].size)?matches[0]:null
 }
+
+// One observation per tried size. The latest assessment replaces an older one at that size.
+function trialHistory(previous,next){
+ if(!smartTrial(next,fitTypeForTrial(next)))return []
+ const history=[...(Array.isArray(previous.history)?previous.history:[])]
+ const {history:ignored,...last}=previous
+ if(last.size&&fitSize(last.size)!==fitSize(next.size))history.push(last)
+ return history.filter(x=>fitSize(x.size)!==fitSize(next.size)).slice(-10)
+}
+function fitTypeForTrial(f){return f.bandFit?'bra':f.chestFit?'top':f.thighFit?'bottom':'panty'}
+function compareTrials(f,type,available){
+ const latest=smartTrial(f,type)
+ if(!latest||!Array.isArray(f.history)||!f.history.length||!['top','bottom','panty'].includes(type))return latest
+ const rows=[...f.history,f].map(x=>({x,i:fitSizes.indexOf(fitSize(x.size)),trial:smartTrial(x,type)})).filter(r=>r.i>=0&&r.trial)
+ if(rows.length<2||latest.kind!=='step')return latest
+ const tight=rows.filter(r=>r.trial.kind==='step'&&fitSizes.indexOf(r.trial.size)>r.i)
+ const loose=rows.filter(r=>r.trial.kind==='step'&&r.trial.size&&fitSizes.indexOf(r.trial.size)<r.i)
+ const lo=Math.max(-1,...tight.map(r=>r.i)),hi=Math.min(fitSizes.length,...loose.map(r=>r.i))
+ const fits=rows.filter(r=>r.trial.kind==='confirmed'&&r.i>lo&&r.i<hi)
+ const reason=rows.map(r=>r.trial.reason.split('. ')[0]).join(' · ')
+ if(fits.length)return {kind:'confirmed',size:fits.at(-1).trial.size,reason:'Previously confirmed in this style. '+reason}
+ if(lo<0||hi===fitSizes.length)return latest
+ const middle=fitSizes.filter((s,i)=>i>lo&&i<hi&&(!available.length||available.includes(s)))
+ if(middle.length===1)return {kind:'step',size:middle[0],reason:fitSizes[lo]+' felt tight and '+fitSizes[hi]+' felt loose. '+middle[0]+' is the only intermediate size to try.'}
+ return {kind:'conflict',size:'',reason:middle.length?'Compare '+middle.join(' / ')+'. '+reason:'No intermediate size matches both trials. Check the cut or fabric. '+reason}
+}
