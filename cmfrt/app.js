@@ -139,8 +139,9 @@ $('views').innerHTML=modes.map((n,i)=>'<button class="'+(view===i?'on':'')+'" on
  let {t,c,x,colors,list,d,i,stack}=s,src=firstPhoto(s,c)
  let total=stack?.reduce((n,x)=>n+x.qty,0),sizes=[...new Set(stack?.map(x=>x.size)||[])]
  let tag=stack?total+' '+(total===1?'piece':'pieces')+' · '+sizes.length+(sizes.length===1?' size':' sizes'):''
+ const owned=(stack||list).filter(x=>x.mode===1)
+ const owners=[...new Set(owned.map(x=>x.person))].map(person=>names[person]).filter(Boolean).join(', ')
  if(!view){
- let owned=list.filter(x=>x.mode===1)
  if(owned.length){
  let ownSizes=[...new Set(owned.map(x=>x.size))]
  tag=owned.reduce((a,x)=>a+x.qty,0)+' owned · '+(ownSizes.length>3?ownSizes.length+' sizes':ownSizes.join(' / '))
@@ -148,7 +149,7 @@ $('views').innerHTML=modes.map((n,i)=>'<button class="'+(view===i?'on':'')+'" on
 }
 let details=stack?stack.map(a=>'<div class=piece><strong>'+E(a.size)+(a.qty>1?' × '+a.qty:'')+'</strong><span>'+E(a.color)+'</span><small>'+names[a.person]+'</small></div>').join(''):''
  let heading=!sort&&rows[j-1]?.cat!==s.cat?'<h2 class=group>'+E(s.cat)+'<small>'+rows.filter(v=>v.cat===s.cat).length+'</small></h2>':''
- return heading+`<article><div class="photo-frame${previews.length>1?' has-colors':''}"><button class=photo style="position:relative" onclick="detail(${j})" aria-label="View ${E(t)}"${previews.length>1?' onkeydown="ownedKeys(event,'+j+')"':''}><img id="owned-image-${j}" loading=lazy src="${E(src||placeholder)}" alt="${E(c)}" onerror="fallback(this,${j})">${tag?'<span class=tag>'+E(tag)+'</span>':''}</button>
+ return heading+`<article><div class="photo-frame${previews.length>1?' has-colors':''}"><button class=photo style="position:relative" onclick="detail(${j})" aria-label="View ${E(t)}${owners?' · Owned by '+E(owners):''}"${previews.length>1?' onkeydown="ownedKeys(event,'+j+')"':''}><img id="owned-image-${j}" loading=lazy src="${E(src||placeholder)}" alt="${E(c)}" onerror="fallback(this,${j})">${tag?'<span class=tag>'+E(tag)+(owners?'<span style="display:block;font-weight:600;margin-top:2px">'+E(owners)+'</span>':'')+'</span>':''}</button>
 ${previews.length>1?`<button type="button" class="color-arrow previous" aria-label="Previous owned color" title="Previous color" onclick="cycleOwned(${j},-1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="color-arrow next" aria-label="Next owned color" title="Next color" onclick="cycleOwned(${j},1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>`:''}</div>
 
 <div class=actions>${[2,1].map(m=>'<button aria-label="'+modes[m]+' details" title="'+modes[m]+'" class="'+(list.some(y=>y.mode===m&&(stack||y.color===c))?'yes':'')+'" onclick="detail('+j+','+m+')">'+ico(m===1?'check':'heart')+'</button>').join('')}</div>
