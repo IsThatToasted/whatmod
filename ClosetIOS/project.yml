@@ -1,0 +1,27 @@
+name: Closet
+options:
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  Closet:
+    type: application
+    platform: iOS
+    sources: [Closet]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.whatmod.closet
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Our Closet
+        INFOPLIST_KEY_NSCameraUsageDescription: Take photos of clothing for your closet.
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: Choose clothing photos for your closet.
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+schemes:
+  Closet:
+    build:
+      targets:
+        Closet: all

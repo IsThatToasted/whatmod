@@ -1,0 +1,46 @@
+name: Our Closet iOS Unsigned IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'ClosetIOS/**'
+      - '.github/workflows/closet-ios-ipa.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate icon and project
+        working-directory: ClosetIOS
+        run: |
+          swift icon.swift Closet/Assets.xcassets/AppIcon.appiconset/Icon.png
+          xcodegen generate
+      - name: Build unsigned iOS app
+        working-directory: ClosetIOS
+        run: |
+          set -o pipefail
+          xcodebuild -project Closet.xcodeproj -scheme Closet -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tee build.log
+      - name: Package IPA
+        working-directory: ClosetIOS
+        run: |
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/Closet.app build/Payload/
+          cd build
+          zip -qry Closet-unsigned.ipa Payload
+          unzip -t Closet-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Closet-unsigned-IPA
+          path: ClosetIOS/build/Closet-unsigned.ipa
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Closet-build-log
+          path: ClosetIOS/build.log
+          if-no-files-found: ignore
