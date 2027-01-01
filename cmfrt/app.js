@@ -64,7 +64,7 @@ function route(){
  if(window.ClosetThemes?.route())return;
  const [path,query='']=location.hash.slice(1).split('?')
  let [p,b]=path.split('/')
- section=['vs','streetwear','sizing','comfrt'].includes(p)?p:'home'
+ section=['vs','streetwear','sizing','comfrt','compare'].includes(p)?p:'home'
  brand=section==='streetwear'&&/^[a-z0-9]+$/.test(b||'')?b:''
  if($('modal').open)$('modal').close()
  const mode=new URLSearchParams(query).get('view')
@@ -88,9 +88,10 @@ function render(){
  $('home12').hidden=section!=='home'
 
  const vs=section==='vs',street=section==='streetwear',sizing=section==='sizing'
- $('sections').innerHTML=[['home','Home'],['comfrt','Comfrt'],['streetwear','Streetwear'],['vs','Victoria’s Secret'],['sizing','My fit']].map(([k,n])=>'<a href="'+collectionHref(k,'',section==='home'?(who?1:0):view)+'" class="'+(section===k?'current':'')+'"'+(section===k?' aria-current="page"':'')+'>'+n+'</a>').join('')
- $('catalogPanel').hidden=sizing||section==='home';$('sizingPanel').hidden=!sizing;$('addStyleBtn').hidden=false
+ $('sections').innerHTML=[['home','Home'],['comfrt','Comfrt'],['streetwear','Streetwear'],['vs','Victoria’s Secret'],['sizing','My fit'],['compare','Compare Fits']].map(([k,n])=>'<a href="'+collectionHref(k,'',section==='home'?(who?1:0):view)+'" class="'+(section===k?'current':'')+'"'+(section===k?' aria-current="page"':'')+'>'+n+'</a>').join('')
+ $('comparePanel').hidden=section!=='compare';$('catalogPanel').hidden=sizing||section==='home'||section==='compare';$('sizingPanel').hidden=!sizing;$('addStyleBtn').hidden=false
 $('people').innerHTML=names.map((n,i)=>'<button class="'+(who===i?'on':'')+'" onclick="who='+i+';reset()">'+n+'</button>').join('')
+ if(section==='compare'){window.CompareFits.mount($('comparePanel'));return}
  if(section==='home'){homeScreen();return}
  if(sizing){renderSizing();return}
  brands=streetBrands()

@@ -1,0 +1,18 @@
+'use strict';
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('node:path');
+const styles=[{i:1,t:'Cloud Zip Hoodie',cat:'Hoodies',section:'comfrt',d:{Midnight:['hoodie.webp',['XL']]}},{i:2,t:'Cloud Sweatpants',cat:'Sweatpants',section:'comfrt',d:{Midnight:['pants.webp',['L']]}}];
+const items=[{style:1,color:'Midnight',size:'XL',person:1,mode:1,qty:1},{style:2,color:'Midnight',size:'L',person:1,mode:1,qty:1},{style:1,color:'Midnight',size:'M',person:2,mode:1,qty:1},{style:1,color:'Midnight',size:'S',person:3,mode:1,qty:1},{style:2,color:'Midnight',size:'S',person:3,mode:1,qty:1}];
+const children=new Map(),host={innerHTML:'',querySelector(id){if(!children.has(id))children.set(id,{innerHTML:'',hidden:false,textContent:''});return children.get(id)}};
+const context=vm.createContext({names:['Everyone','Brian','Ashley','Jamie'],state:{items:structuredClone(items)},catalog13:()=>styles,firstPhoto:(s,c)=>s.d[c][0],placeholder:'placeholder.webp',E:v=>String(v??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')});
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../cmfrt/compare-fits.js'),'utf8'),context);
+context.CompareFits.mount(host);
+const output=()=>host.querySelector('#cfResults').innerHTML;
+assert.match(host.innerHTML,/Compare Fits/);assert.match(output(),/Ashley/);assert.match(output(),/Not owned · Bottom/);assert.match(output(),/pants.webp/);assert.match(output(),/Jamie/);
+host.onchange({target:{id:'',hasAttribute:k=>k==='data-cf-person',value:'2',checked:false}});
+assert.match(output(),/Exact matching set/);assert(!output().includes('Ashley'));
+host.onclick({target:{closest:()=>({hasAttribute:k=>k==='data-cf-mode',dataset:{cfMode:'pieces'}})}});
+assert.match(output(),/Cloud Sweatpants/);assert.match(output(),/2\/2 wearers/);
+host.oninput({target:{id:'cfQuery',value:'Cloud Midnight'}});assert.match(output(),/Cloud Sweatpants/);
+host.oninput({target:{id:'cfQuery',value:'neon'}});assert.match(output(),/No pieces match/);
+assert.deepEqual(context.state.items,items);
+console.log('PASS: comparison markup, real preview links, missing-piece labels, wearer toggling, individual-piece mode, search, unchanged ownership.');
