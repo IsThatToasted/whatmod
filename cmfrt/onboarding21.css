@@ -1,0 +1,79 @@
+/* Studio's first-run experience uses the same accessible v20 theme roles. */
+html[data-closet-theme=studio] #ocWalkthrough21{
+  max-width:min(880px,calc(100vw - 32px));width:880px;max-height:min(90dvh,820px);
+  padding:0;border:1px solid var(--oc-line);border-radius:16px;
+  background:var(--oc-surface);color:var(--oc-text);box-shadow:0 24px 80px #0005;
+  font-family:var(--oc-sans);overflow:auto;
+}
+#ocWalkthrough21::backdrop{background:rgba(8,15,10,.72);backdrop-filter:blur(8px)}
+#ocWalkthrough21 *,#ocWalkthrough21 *:before{box-sizing:border-box}
+#ocWalkthrough21 .oc-tour-top{display:flex;align-items:center;justify-content:space-between;padding:20px 28px 10px;gap:10px}
+#ocWalkthrough21 .oc-tour-step{font-weight:650;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--oc-muted)}
+#ocWalkthrough21 button{color:var(--oc-text);background:var(--oc-surface);border:1px solid var(--oc-field-border);border-radius:7px;font:600 14px var(--oc-sans);min-height:44px;padding:10px 18px;cursor:pointer}
+#ocWalkthrough21 button:hover{background:var(--oc-hover)}
+#ocWalkthrough21 .oc-tour-skip{border:0;background:transparent;color:var(--oc-link);padding:8px 4px}
+#ocWalkthrough21 .oc-tour-next{background:var(--oc-action);color:var(--oc-on-action);border-color:var(--oc-action);min-width:150px}
+#ocWalkthrough21 .oc-tour-next:hover{background:var(--oc-action-hover)}
+#ocWalkthrough21 .oc-tour-next span{margin-left:7px}
+#ocWalkthrough21 button:disabled{opacity:1;color:var(--oc-muted);background:var(--oc-photo);border-color:var(--oc-line);cursor:not-allowed}
+#ocWalkthrough21 :focus-visible{outline:3px solid var(--oc-focus);outline-offset:3px}
+#ocWalkthrough21 .oc-tour-progress{display:flex;gap:5px;padding:0 28px}
+#ocWalkthrough21 .oc-tour-progress span{height:4px;border-radius:3px;flex:1;background:var(--oc-line)}
+#ocWalkthrough21 .oc-tour-progress .is-complete{background:var(--oc-link)}
+#ocWalkthrough21 .oc-tour-body{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;padding:28px;align-items:center;min-height:375px}
+#ocWalkthrough21 .oc-tour-copy{min-width:0}
+#ocWalkthrough21 .oc-tour-kicker{margin:0 0 12px;text-transform:uppercase;letter-spacing:.11em;font-size:10px;font-weight:700;color:var(--oc-link)}
+#ocWalkthrough21 h2{font:400 clamp(32px,4vw,46px)/1.05 var(--oc-serif);letter-spacing:-.04em;margin:0 0 14px;color:var(--oc-text)}
+#ocWalkthrough21 h2:focus{outline:none}
+#ocWalkthrough21 #ocTourBody21{font-size:14px;line-height:1.55;color:var(--oc-muted);margin:0 0 18px}
+#ocWalkthrough21 ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#ocWalkthrough21 li{padding-left:12px;border-left:2px solid var(--oc-link);display:grid;gap:3px;font-size:12px;line-height:1.4}
+#ocWalkthrough21 li b{font-weight:650;color:var(--oc-text)}
+#ocWalkthrough21 li span{color:var(--oc-muted)}
+#ocWalkthrough21 .oc-tour-bottom{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 28px;background:var(--oc-surface);border-top:1px solid var(--oc-line)}
+#ocWalkthrough21 .oc-tour-visual{background:var(--oc-photo);border:1px solid var(--oc-line);padding:22px;border-radius:12px;display:grid;gap:13px;min-width:0;color:var(--oc-text)}
+#ocWalkthrough21 .oc-tour-mini-logo{font:italic 35px/1 var(--oc-serif);letter-spacing:-.07em;font-weight:600}
+#ocWalkthrough21 .oc-tour-mini-logo span{color:var(--oc-link)}
+#ocWalkthrough21 .oc-tour-mini-heading{font:400 22px/1.15 var(--oc-serif);color:var(--oc-text)}
+#ocWalkthrough21 .oc-tour-mini-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#ocWalkthrough21 .oc-tour-mini-cards>div{display:grid;gap:10px;align-items:center;justify-items:center;padding:14px 5px 12px;background:var(--oc-surface);border:1px solid var(--oc-line);border-radius:5px;text-align:center;min-width:0}
+#ocWalkthrough21 .oc-tour-mini-cards b{font-size:10px;overflow-wrap:anywhere}
+#ocWalkthrough21 .oc-tour-shape{display:block;width:46px;height:54px;background:var(--oc-link);opacity:.82}
+#ocWalkthrough21 .oc-tour-shirt{clip-path:polygon(28% 0,40% 8%,60% 8%,72% 0,100% 25%,87% 47%,71% 39%,71% 100%,29% 100%,29% 39%,13% 47%,0 25%)}
+#ocWalkthrough21 .oc-tour-bag{clip-path:polygon(7% 29%,27% 29%,27% 3%,73% 3%,73% 29%,93% 29%,100% 100%,0 100%,7% 29%,33% 29%,67% 29%,67% 10%,33% 10%,33% 29%)}
+#ocWalkthrough21 .oc-tour-heart{clip-path:polygon(50% 13%,67% 0,88% 5%,100% 26%,91% 51%,50% 96%,9% 51%,0 26%,12% 5%,33% 0)}
+#ocWalkthrough21 .oc-tour-pants{clip-path:polygon(8% 0,92% 0,89% 100%,58% 100%,50% 39%,42% 100%,11% 100%)}
+#ocWalkthrough21 .oc-tour-sample-selector,#ocWalkthrough21 .oc-tour-filter-chips{display:flex;flex-wrap:wrap;gap:6px}
+#ocWalkthrough21 .oc-tour-sample-selector span,#ocWalkthrough21 .oc-tour-filter-chips span{padding:8px 9px;background:var(--oc-surface);border:1px solid var(--oc-field-border);border-radius:5px;font-size:11px;color:var(--oc-text)}
+#ocWalkthrough21 .oc-tour-sample-selector .is-selected{background:var(--oc-action);color:var(--oc-on-action);border-color:var(--oc-action)}
+#ocWalkthrough21 .oc-tour-mini-list{display:flex;align-items:center;gap:9px;padding:11px;background:var(--oc-surface);border:1px solid var(--oc-line);border-radius:6px;font-size:12px;min-width:0}
+#ocWalkthrough21 .oc-tour-mini-list>div{display:grid;gap:4px;flex:1;min-width:0}
+#ocWalkthrough21 .oc-tour-mini-list small,#ocWalkthrough21 .oc-tour-mini-fields small{font-size:10px;color:var(--oc-muted)}
+#ocWalkthrough21 .oc-tour-mini-avatar{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--oc-photo);color:var(--oc-text);flex:none}
+#ocWalkthrough21 .oc-tour-mark{font-size:10px;color:var(--oc-link)}
+#ocWalkthrough21 .oc-tour-fake-field{padding:11px;background:var(--oc-field);border:1px solid var(--oc-field-border);border-radius:6px;font-size:11px;color:var(--oc-muted)}
+#ocWalkthrough21 .oc-tour-permissions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;font-size:11px;color:var(--oc-text)}
+#ocWalkthrough21 .oc-tour-mock-primary{padding:10px 12px;border-radius:6px;text-align:center;background:var(--oc-action);color:var(--oc-on-action);font-size:12px}
+#ocWalkthrough21 .oc-tour-mini-photo{border:1px dashed var(--oc-field-border);background:var(--oc-surface);border-radius:6px;padding:12px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--oc-muted)}
+#ocWalkthrough21 .oc-tour-mini-photo span:first-child{font-size:25px;color:var(--oc-link)}
+#ocWalkthrough21 .oc-tour-mini-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#ocWalkthrough21 .oc-tour-mini-fields>div{display:grid;gap:5px;padding:10px;background:var(--oc-surface);border:1px solid var(--oc-line);border-radius:5px;min-width:0}
+#ocWalkthrough21 .oc-tour-mini-fields b{font-size:11px}#ocWalkthrough21 .oc-tour-mini-fields strong{font:400 28px var(--oc-serif)}
+#ocWalkthrough21 .oc-tour-mini-themes{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#ocWalkthrough21 .oc-tour-mini-themes>div{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px;border-radius:6px;color:#202822;background:#fffefa}
+#ocWalkthrough21 .oc-tour-mini-themes>.oc-tour-mini-dark{background:#24473a;color:#fffefa}
+#ocWalkthrough21 .oc-tour-mini-themes span,#ocWalkthrough21 .oc-tour-mini-themes b{grid-column:1/-1}
+#ocWalkthrough21 .oc-tour-mini-themes span{height:14px;background:#b4bcae;border-radius:2px}
+#ocWalkthrough21 .oc-tour-mini-themes i{height:44px;background:#d9dcd2;border-radius:2px}
+#ocWalkthrough21 .oc-tour-mini-themes b{font-size:10px}
+@media(max-width:640px){
+ html[data-closet-theme=studio] #ocWalkthrough21{width:calc(100vw - 18px);max-width:calc(100vw - 18px);max-height:94dvh;border-radius:14px}
+ #ocWalkthrough21 .oc-tour-top{padding:12px 17px 7px}#ocWalkthrough21 .oc-tour-progress{padding:0 17px}
+ #ocWalkthrough21 .oc-tour-body{grid-template-columns:1fr;min-height:0;gap:16px;padding:20px 17px}
+ #ocWalkthrough21 h2{font-size:34px}#ocWalkthrough21 .oc-tour-visual{padding:14px;gap:9px}
+ #ocWalkthrough21 .oc-tour-mini-cards>div{padding:9px 4px;gap:5px}
+ #ocWalkthrough21 .oc-tour-shape{width:33px;height:39px}
+ #ocWalkthrough21 .oc-tour-bottom{padding:12px 17px calc(12px + env(safe-area-inset-bottom));gap:9px}
+ #ocWalkthrough21 .oc-tour-next{flex:1}
+}
+@media(prefers-reduced-motion:reduce){#ocWalkthrough21 *{scroll-behavior:auto;transition:none}}
