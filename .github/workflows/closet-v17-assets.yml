@@ -1,0 +1,27 @@
+name: Prepare Closet v17 assets
+on:
+  push:
+    branches: [closet-v17-assets]
+    paths:
+      - '.github/workflows/closet-v17-assets.yml'
+permissions:
+  contents: write
+jobs:
+  verify-and-prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: closet-v17-assets
+      - name: Convert existing catalog images and verify every reviewed file
+        run: |
+          set -euo pipefail
+          node closet-dev/extract_images17.cjs
+          sha256sum -c closet-dev/verify-v17.sha256 --quiet
+          test "$(find cmfrt/img -type f | wc -l)" -eq 1045
+          find cmfrt -maxdepth 1 -name '*.js' -print0 | xargs -0 -n1 node --check
+          git add -- cmfrt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Extract and verify Closet v17 catalog images'
+          git push origin HEAD:refs/heads/closet-v17-assets
