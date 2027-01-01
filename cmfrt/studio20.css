@@ -330,3 +330,20 @@ html[data-closet-theme=studio] #modal .entry button {margin:2px}
   html[data-closet-theme=studio] #modal #invite12>button {grid-column:1/-1}
   html[data-closet-theme=studio] #modal #wear>button {flex:1 1 100%}
 }
+
+/* Collection search: one continuous field, with focus on the outer shell. */
+html[data-closet-theme=studio] #ocStudio18 .oc-search-box { gap: 12px; }
+html[data-closet-theme=studio] #ocStudio18 .oc-search-box > input#ocQuery {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  min-width: 0;
+  padding-left: 3px;
+  outline: none;
+}
+html[data-closet-theme=studio] #ocStudio18 .oc-search-box:focus-within {
+  outline: 2px solid var(--oc-focus);
+  outline-offset: 2px;
+}
