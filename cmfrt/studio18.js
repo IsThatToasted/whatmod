@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const T=window.ClosetThemes;
-const nav=[['home','Home','home'],['wardrobe','Wardrobe','shirt'],['discover','Discover','compass'],['wishlist','Wishlist','heart'],['sizing','My fit','ruler'],['edits','My edits','layers'],['settings','Settings','settings']];
+const nav=[['home','Home','home'],['wardrobe','Wardrobe','shirt'],['discover','Discover','compass'],['wishlist','Wishlist','heart'],['sizing','My fit','ruler'],['gifts','Gift guide','bag'],['edits','My edits','layers'],['settings','Settings','settings']];
 const paths={home:'M3 10 12 3l9 7v10H5V10M9 20v-6h6v6',shirt:'M8 4 3 7l3 5 3-2v10h6V10l3 2 3-5-5-3c-1 2-3 3-4 3S9 6 8 4Z',compass:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4 6-2 6-6 2 2-6 6-2Z',heart:'M12 20 4 12C-2 5 7 1 12 7c5-6 14-2 8 5Z',ruler:'M3 16 16 3l5 5L8 21ZM8 11l3 3m1-7 3 3',layers:'m12 3 10 5-10 5L2 8Zm-9 9 9 5 9-5m-18 4 9 5 9-5',settings:'M4 7h16M4 17h16M8 4v6m8 4v6',search:'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 6 6',plus:'M12 4v16M4 12h16',arrow:'M5 12h14m-6-6 6 6-6 6',left:'m15 5-7 7 7 7',right:'m9 5 7 7-7 7',check:'m5 12 4 4 10-10',user:'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 21v-3c0-6 16-6 16 0v3',camera:'M3 6h4l2-3h6l2 3h4v15H3Zm9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',filter:'M3 6h18M6 12h12M9 18h6',close:'m6 6 12 12M18 6 6 18',star:'m12 2 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z',bag:'M5 8h14l2 13H3ZM8 8V6a4 4 0 1 1 8 0v2',calendar:'M4 6h16v15H4Zm4-4v8m8-8v8M4 12h16'};
 const icon=(name,cls='')=>'<svg class="oc-icon '+cls+'" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+(paths[name]||paths.arrow)+'"/></svg>';
 const esc=v=>E(v), attr=v=>E(v), prefs=()=>T.get();
@@ -19,7 +19,7 @@ function parse(){
  if(['comfrt','streetwear','vs'].includes(path)){const mode=q.get('view');next=mode==='owned'?'wardrobe':mode==='wishlist'?'wishlist':'discover';filter.section=path;filter.brand='';filter.cat='';if(path==='streetwear'&&b)filter.brand=knownBrands13(state.extra).find(x=>x.id===b)?.title||'';}
  else if(nav.some(x=>x[0]===path)){if(q.get('all')==='1'){filter.brand='';filter.cat='';}filter.section=['comfrt','streetwear','vs'].includes(q.get('section'))?q.get('section'):'';if(q.has('brand'))filter.brand=q.get('brand');if(q.has('category'))filter.cat=q.get('category');if(q.has('q'))filter.q=q.get('q');if(q.has('release'))filter.release=q.get('release');if(q.has('smart'))filter.smart=q.get('smart');if(q.has('collection'))filter.collection=q.get('collection');if(q.has('outfit'))filter.outfit=q.get('outfit');}
  else next='home';
- page=next;lastHash=location.hash;shown=32;
+ page=next;lastHash=location.hash;shown=32;if(page==='gifts'){const recipient=Number(q.get('person'));if(Number.isInteger(recipient)&&recipient>0&&recipient<names.length)giftPerson=recipient;}
  // Keep core routing context intact for native intake and fit helpers.
  section=page==='sizing'?'sizing':filter.section||'home';brand=section==='streetwear'?knownBrands13(state.extra).find(x=>x.title===filter.brand)?.id||'':'';
  view=page==='wardrobe'?1:page==='wishlist'?2:0;archiveOnly=false;includeOld=filter.archive!=='current';
@@ -80,7 +80,7 @@ function navMarkup(){const p=prefs(),wc=count(scopeItems().filter(x=>x.mode===2)
 function avatar(){const p=prefs(),name=p.displayName||T.accountName||'Closet';return p.avatar?'<img alt="" class="oc-avatar" src="'+attr(p.avatar)+'">':'<span class="oc-avatar" aria-hidden="true">'+esc(name.split(/\s+/).slice(0,2).map(w=>w[0]?.toUpperCase()||'').join('')||'C')+'</span>'}
 function shell(){
  const root=$('ocStudio18');root.hidden=false;
- root.innerHTML='<header class="oc-top"><div class="oc-top-inner"><a class="oc-wordmark" href="#home" aria-label="Our Closet home">Closet<span>.</span></a><nav aria-label="Main navigation" class="oc-desktop-nav">'+navMarkup()+'</nav><div class="oc-top-actions"><button class="oc-icon-btn oc-search-shortcut" data-oc="search" aria-label="Search all styles">'+icon('search')+'</button><label class="oc-wearer" aria-label="Filter wearer"><select id="ocWearer">'+names.map((n,i)=>'<option value="'+i+'" '+(who===i?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label><button class="oc-add-top" data-oc="add">'+icon('plus')+'<span>Add piece</span></button><button class="oc-profile-btn" data-oc="settings" aria-label="Personal settings">'+avatar()+'</button></div></div></header><div class="oc-mobile-links"><a href="#sizing">My fit</a><a href="#edits">My edits</a><button data-oc="people">People</button></div><main class="oc-shell" id="ocView18"></main><nav class="oc-mobile-nav" aria-label="Mobile navigation">'+nav.filter(([k])=>['home','wardrobe','discover','wishlist','settings'].includes(k)).map(([k,t,ic])=>'<a href="'+href(k)+'" '+(page===k?'aria-current="page"':'')+'>'+icon(ic)+'<span>'+t+'</span></a>').join('')+'</nav>';
+ root.innerHTML='<header class="oc-top"><div class="oc-top-inner"><a class="oc-wordmark" href="#home" aria-label="Our Closet home">Closet<span>.</span></a><nav aria-label="Main navigation" class="oc-desktop-nav">'+navMarkup()+'</nav><div class="oc-top-actions"><button class="oc-icon-btn oc-search-shortcut" data-oc="search" aria-label="Search all styles">'+icon('search')+'</button><label class="oc-wearer" aria-label="Filter wearer"><select id="ocWearer">'+names.map((n,i)=>'<option value="'+i+'" '+(who===i?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label><button class="oc-add-top" data-oc="add">'+icon('plus')+'<span>Add piece</span></button><button class="oc-profile-btn" data-oc="settings" aria-label="Personal settings">'+avatar()+'</button></div></div></header><div class="oc-mobile-links"><a href="#sizing">My fit</a><a href="#gifts">Gift guide</a><a href="#edits">My edits</a><button data-oc="people">People</button></div><main class="oc-shell" id="ocView18"></main><nav class="oc-mobile-nav" aria-label="Mobile navigation">'+nav.filter(([k])=>['home','wardrobe','discover','wishlist','settings'].includes(k)).map(([k,t,ic])=>'<a href="'+href(k)+'" '+(page===k?'aria-current="page"':'')+'>'+icon(ic)+'<span>'+t+'</span></a>').join('')+'</nav>';
  root.onclick=handle;root.onchange=change;root.oninput=input;
 }
 function pageTitle(title,sub,extra=''){return '<div class="oc-page-heading"><div><h1>'+esc(title)+'</h1>'+(sub?'<p>'+esc(sub)+'</p>':'')+'</div>'+extra+'</div>'}
@@ -126,7 +126,7 @@ function settings(){
  }else if(settingsTab==='profile'){
   body=intro('Your profile','Your display name and avatar are private presentation preferences. Wearer names and account login are unchanged.')+'<div class="oc-profile-preview">'+avatar()+'<div><b>'+esc(p.displayName||T.accountName||'My profile')+'</b><small>Personal appearance</small></div></div><label class="oc-setting-field"><span>Display name</span><input id="ocDisplayName" maxlength="50" value="'+attr(p.displayName)+'" placeholder="Your name"></label>'+button('Save name','save-name','primary')+'<label class="oc-setting-field"><span>Avatar image</span><input id="ocAvatarFile" type="file" accept="image/png,image/jpeg,image/webp"><small>Resized to a small private thumbnail.</small></label>'+button('Remove avatar','remove-avatar','secondary');
  }else if(settingsTab==='wardrobe'){
-  const all=currentCatalog();body=intro('Wardrobe defaults','Customize what you see first and how you browse.')+'<div class="oc-setting-grid">'+settingSelect('landing','Opening page',nav.filter(x=>x[0]!=='settings').map(x=>[x[0],x[1]]))+settingSelect('wearer','Default wearer',names.map((n,i)=>[i,n]))+settingSelect('sort','Default sort',[['recent','Recently added'],['name','Name A–Z'],['name-desc','Name Z–A'],['category','Category'],['quantity','Most owned']])+settingSelect('defaultBrand','Default brand',[['','All brands'],...unique(all.map(brandOf)).sort().map(x=>[x,x])])+settingSelect('defaultCategory','Default category',[['','All categories'],...unique(all.map(x=>x.cat)).sort().map(x=>[x,x])])+settingSelect('closetStart','Default closet opening',[['assigned','My assigned closet'],['invitations','Open shared invitations']])+'</div><h3>Home sections</h3>'+[['recent','Recently added'],['brands','Your brands'],['favorites','Favorites'],['wishlist','Wishlist'],['edits','Collections & outfits']].map(([k,t])=>'<label class="oc-toggle-row"><span>'+t+'</span><input type="checkbox" data-home-section="'+k+'" '+(p.homeSections.includes(k)?'checked':'')+'></label>').join('');
+  const all=currentCatalog();body=intro('Wardrobe defaults','Customize what you see first and how you browse.')+'<div class="oc-setting-grid">'+settingSelect('landing','Opening page',nav.filter(x=>!['settings','gifts'].includes(x[0])).map(x=>[x[0],x[1]]))+settingSelect('wearer','Default wearer',names.map((n,i)=>[i,n]))+settingSelect('sort','Default sort',[['recent','Recently added'],['name','Name A–Z'],['name-desc','Name Z–A'],['category','Category'],['quantity','Most owned']])+settingSelect('defaultBrand','Default brand',[['','All brands'],...unique(all.map(brandOf)).sort().map(x=>[x,x])])+settingSelect('defaultCategory','Default category',[['','All categories'],...unique(all.map(x=>x.cat)).sort().map(x=>[x,x])])+settingSelect('closetStart','Default closet opening',[['assigned','My assigned closet'],['invitations','Open shared invitations']])+'</div><h3>Home sections</h3>'+[['recent','Recently added'],['brands','Your brands'],['favorites','Favorites'],['wishlist','Wishlist'],['edits','Collections & outfits']].map(([k,t])=>'<label class="oc-toggle-row"><span>'+t+'</span><input type="checkbox" data-home-section="'+k+'" '+(p.homeSections.includes(k)?'checked':'')+'></label>').join('');
  }else if(settingsTab==='fit'){
   body=intro('Personal fit','Use your saved sizing profile, reference brands and garment feedback. Your existing fit records are preserved.')+link('Open My fit','sizing',{},'primary')+'<label class="oc-setting-field"><span>Personal fit notes</span><textarea id="ocFitNotes" maxlength="300" rows="4" placeholder="Preferred silhouette or fit quirks">'+esc(p.fitNotes)+'</textarea></label>'+button('Save fit notes','save-fit-notes','primary');
  }else if(settingsTab==='access'){
@@ -150,16 +150,68 @@ function groupEditor(type,id){
  $('ocGroupSearch').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.oc-picker-row').forEach(el=>el.hidden=!el.dataset.match.includes(q))};
  $('ocGroupForm').onsubmit=e=>{e.preventDefault();const name=$('ocGroupName').value.trim();if(!name)return;const saved={id:g?.id||uid(),name,items:[...document.querySelectorAll('.oc-picker-row input:checked')].map(x=>x.value)};T.update({[key]:[...prefs()[key].filter(x=>x.id!==saved.id),saved]});$('modal').close()};
 }
+// Read-only gift guide: uses only profiles already available in the current authorized closet.
+let giftPerson=0,giftBrand='',giftCategory='',giftQuery='',giftLimit=30;
+function giftRows(p,profile){
+ const refs=[
+ ['Comfrt','Oversized hoodie',smartComfrtRows(0),'top',fitChartUrls[0]],['Comfrt','Relaxed top',smartComfrtRows(6),'top',fitChartUrls[6]],['Comfrt','Oversized jogger',smartComfrtRows(1),'bottom',fitChartUrls[1]],['Comfrt','Relaxed bottom',smartComfrtRows(5),'bottom',fitChartUrls[5]],
+ ['Nike','Men’s tops',smartNike('Men’s US'),'top',smartSources.nikeMT],['Nike','Women’s tops',smartNike('Women’s US'),'top',smartSources.nikeWT],['Nike','Women’s plus tops',smartNike('Women’s US plus'),'top',smartSources.nikePlusTop],['Nike','Men’s bottoms',smartNike('Men’s US'),'bottom',smartSources.nikeMB],['Nike','Women’s bottoms',smartNike('Women’s US'),'bottom',smartSources.nikeWB],['Nike','Women’s plus bottoms',smartNike('Women’s US plus'),'bottom',smartSources.nikeWB],
+ ['Levi’s','Men’s jeans W',smartLevi('Men’s US'),'bottom',smartSources.levi],['Levi’s','Women’s jeans W',smartLevi('Women’s US').filter(x=>!x.plus),'bottom',smartSources.levi],['Levi’s','Women’s plus jeans W',smartLevi('Women’s US plus'),'bottom',smartSources.levi]
+ ];
+ const result=refs.map(([brand,label,rows,type,url])=>{
+  const rank=smartRank(rows,profile,type,{preference:p.preference,allowPointCharts:true,comparison:true});
+  const sizes=rank.choice?rank.choices.slice(0,4).map(z=>brand==='Nike'&&!label.includes('plus')&&z==='2X'?'XXL':z):[];
+  return {brand,label,sizes,source:url,quality:sizes.length?(rank.estimated?'Estimated from profile':'Body-chart comparison')+(rank.partial?' · partial overlap':'')+(brand==='Levi’s'?' · nominal waist label':''):rank.conflict?'No single chart match':'More fit information needed'};
+ });
+ const vs=fitRecommendation({t:'Panty sizing guide',cat:'Bikinis',collection:'Victoria’s Secret',d:{}},p,{}, {profile});
+ result.push({brand:'Victoria’s Secret / PINK',label:'Panties',sizes:vs.size==='Check size chart'?[]:[vs.size,...vs.alternatives],source:fitVSChart,quality:vs.level});
+ if(profile.bra.valid){for(const b of ['VS','PINK']){const z=smartBralette(profile.bra.parsed,b);result.push({brand:'Victoria’s Secret / PINK',label:b+' bralettes',sizes:z?[z]:[],source:smartSources.vsBra,quality:z?'Bra-to-alpha chart · verify cut':'Check the specific bra chart'});}}
+ return result;
+}
+function giftRecord(s,person,p,profile,owned){
+ const r=fitRecommendation(s,p,fitFeedback(person,s),{profile});
+ const own=owned.filter(x=>x.style===s.i),prior=unique(own.map(x=>x.size).filter(Boolean)),known=r.size&&r.size!=='Check size chart'&&!r.unlisted;
+ const strong=known&&['Your fit','Related fit','Style chart','Brand chart','Bra brand chart','Comparable estimate','Estimated profile'].includes(r.level);
+ if(strong)return {size:r.size,alternatives:r.alternatives,quality:r.level,prior,source:r.chart};
+ if(prior.length===1)return {size:prior[0],quality:'Previously owned · fit not confirmed',prior,source:r.chart};
+ if(prior.length>1)return {size:'',quality:'Multiple previously owned sizes · verify fit',prior,source:r.chart};
+ if(known)return {size:r.size,alternatives:r.alternatives,quality:r.level==='Estimate'?'Usual-size starting point · unverified':r.level+' · verify cut',prior,source:r.chart};
+ return {size:'',quality:r.unlisted?'Suggested size not listed · check availability':r.level||'Check size chart',prior,source:r.chart};
+}
+function giftSelect(label,id,options,value){return '<label>'+esc(label)+'<select id="'+id+'">'+options.map(([k,v])=>'<option value="'+attr(k)+'"'+(String(k)===String(value)?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>'}
+function giftGuide(){
+ if(!names[giftPerson]||!giftPerson)giftPerson=who||1;
+ if(!names[giftPerson])return pageTitle('Gift guide','No wearer profiles are available.');
+ const person=giftPerson,p=fitProfile(person),profile=smartProfile(p),saved=state.extra.some(x=>x.id===fitProfileId(person)&&x.kind==='fit-profile'),owned=state.items.filter(x=>x.person===person&&x.mode===1);
+ const sizeCards=[['Tops',p.top,p.topBrand,p.topSystem],['Bottoms',p.bottom,p.bottomBrand,p.bottomSystem],['Pants label',p.bottomLabel,p.bottomBrand,p.bottomLabelType],['Bras',p.braSize,p.braBrand,p.braSystem],['Panties',p.panty,p.pantyBrand,'']].map(([label,size,brand,system])=>'<div class="oc-gift-size"><span>'+esc(label)+'</span><strong>'+esc(size||'—')+'</strong><small>'+esc(size?[brand,system==='Not sure'?'':system].filter(Boolean).join(' · ')||'Saved usual size':'Not entered')+'</small></div>').join('');
+ const rows=giftRows(p,profile),brands=unique(rows.map(x=>x.brand));
+ const styles=currentCatalog().filter(s=>['top','bottom','bra','panty'].includes(fitType(s))),catalogBrands=unique(styles.map(brandOf)).sort((a,b)=>a.localeCompare(b));
+ const cats=unique(styles.filter(s=>!giftBrand||brandOf(s)===giftBrand).map(s=>s.cat)).sort();
+ if(giftBrand&&!catalogBrands.includes(giftBrand))giftBrand='';if(giftCategory&&!cats.includes(giftCategory))giftCategory='';
+ const charts=brands.map(brand=>'<section class="oc-gift-brand"><h3>'+esc(brand)+'</h3>'+rows.filter(x=>x.brand===brand).map(x=>'<div class="oc-gift-row"><div><b>'+esc(x.label)+'</b><small>'+esc(x.quality)+' · <a href="'+attr(x.source)+'" target="_blank" rel="noopener noreferrer">Size chart</a></small></div><strong>'+esc(x.sizes.length?unique(x.sizes).join(' / '):'—')+'</strong></div>').join('')+'</section>').join('');
+ return pageTitle('Gift guide','Find a size for someone in your closet without changing their profile.')+
+ '<section class="oc-gift-person"><div><p class="oc-kicker">Shopping for</p><h2>'+esc(names[person])+'</h2><p class="oc-muted">'+(saved?'Saved fit profile · '+count(owned)+' owned pieces':'No saved fit profile yet. Existing purchase sizes may still help.')+'</p></div>'+giftSelect('Choose a wearer','ocGiftPerson',names.slice(1).map((n,i)=>[i+1,n]),person)+'</section>'+
+ '<section class="oc-gift-section"><h2>True-to-size reference</h2><p class="oc-muted">The sizes they entered themselves, not inferred measurements.</p><div class="oc-gift-sizes">'+sizeCards+'</div></section>'+
+ '<section class="oc-gift-section"><h2>Brand size suggestions</h2><p class="oc-muted">Compare body charts. Alternative sizes mean the evidence overlaps more than one size. Always check the specific garment.</p><div class="oc-gift-brands">'+charts+'</div></section>'+
+ '<section class="oc-gift-section"><h2>Find a specific gift</h2><p class="oc-muted">Search catalog styles, including streetwear. Previous purchases are evidence of ownership, not proof of fit.</p><div class="oc-gift-filters">'+giftSelect('Brand','ocGiftBrand',[['','All brands'],...catalogBrands.map(b=>[b,b])],giftBrand)+giftSelect('Category','ocGiftCategory',[['','All categories'],...cats.map(c=>[c,c])],giftCategory)+'<label>Style or collection<input type="search" id="ocGiftQuery" placeholder="Search styles…" value="'+attr(giftQuery)+'"></label></div><div id="ocGiftResults">'+giftStyleResults(styles,person,p,profile,owned)+'</div></section>';
+}
+function giftStyleResults(styles,person,p,profile,owned){
+ const q=giftQuery.trim().toLowerCase(),matches=styles.filter(s=>(!giftBrand||brandOf(s)===giftBrand)&&(!giftCategory||s.cat===giftCategory)&&(!q||[s.t,s.cat,s.line,s.number,brandOf(s)].join(' ').toLowerCase().includes(q)));
+ matches.sort((a,b)=>Number(owned.some(x=>x.style===b.i))-Number(owned.some(x=>x.style===a.i))||brandOf(a).localeCompare(brandOf(b))||a.t.localeCompare(b.t));
+ return '<p class="oc-muted oc-gift-count">'+matches.length+' matching styles</p>'+(matches.length?'<div class="oc-gift-product-list">'+matches.slice(0,giftLimit).map(s=>{const r=giftRecord(s,person,p,profile,owned),c=owned.find(x=>x.style===s.i)?.color||Object.keys(s.d)[0];return '<article class="oc-gift-product">'+photoTag(s,c)+'<div><small>'+esc(brandOf(s)+' · '+s.cat)+'</small><b>'+esc(s.t)+'</b><small>'+esc(r.quality)+(r.source?' · <a href="'+attr(r.source)+'" target="_blank" rel="noopener noreferrer">Chart</a>':'')+'</small>'+(r.prior.length?'<small>Previously owned: '+esc(r.prior.join(' / '))+'</small>':'')+'</div><div class="oc-gift-recommendation"><small>Suggested</small><strong>'+esc(r.size||'Check chart')+'</strong>'+(r.alternatives?.length?'<small>Also consider '+esc(r.alternatives.join(' / '))+'</small>':'')+'</div></article>'}).join('')+'</div>':'<p class="oc-muted">No matching styles. Try another search or brand.</p>')+(matches.length>giftLimit?button('Show more styles','gift-more','secondary'):'');
+}
+function refreshGiftResults(){const target=$('ocGiftResults');if(!target)return;const p=fitProfile(giftPerson);target.innerHTML=giftStyleResults(currentCatalog().filter(s=>['top','bottom','bra','panty'].includes(fitType(s))),giftPerson,p,smartProfile(p),state.items.filter(x=>x.person===giftPerson&&x.mode===1))}
+
 function fitPage(){
  const p=prefs();const results=scopeItems().filter(x=>x.mode===1).slice(0,20),all=currentCatalog(),by=new Map(all.map(s=>[s.i,s])),seen=new Set();const picks=results.filter(x=>{if(seen.has(x.style)||!by.has(x.style))return false;seen.add(x.style);return true}).slice(0,4);
- return pageTitle('Find your fit','Recommendations from your real wardrobe and fit profile.',button('Edit profile','fit-profile','primary','ruler'))+(p.fitNotes?'<p class="oc-fit-note">'+esc(p.fitNotes)+'</p>':'')+(picks.length?'<section class="oc-fit-picks">'+picks.map(x=>{const s=by.get(x.style),r=fitRecommendation(s,fitProfile(x.person),fitFeedback(x.person,s));return '<div>'+photoTag(s,x.color)+'<div><b>'+esc(s.t)+'</b><small>'+esc(personName(x.person))+' · Owned '+esc(x.size)+'</small><strong>'+esc(r.size||'Check chart')+'</strong><small>'+esc(r.level||'Fit guidance')+'</small></div></div>'}).join('')+'</section>':'');
+ return pageTitle('Find your fit','Recommendations from your real wardrobe and fit profile.','<div class="oc-gift-fit-actions">'+link('Gift guide','gifts',{person:who||fitPerson})+button('Edit profile','fit-profile','primary','ruler')+'</div>')+(p.fitNotes?'<p class="oc-fit-note">'+esc(p.fitNotes)+'</p>':'')+(picks.length?'<section class="oc-fit-picks">'+picks.map(x=>{const s=by.get(x.style),r=fitRecommendation(s,fitProfile(x.person),fitFeedback(x.person,s));return '<div>'+photoTag(s,x.color)+'<div><b>'+esc(s.t)+'</b><small>'+esc(personName(x.person))+' · Owned '+esc(x.size)+'</small><strong>'+esc(r.size||'Check chart')+'</strong><small>'+esc(r.level||'Fit guidance')+'</small></div></div>'}).join('')+'</section>':'');
 }
 function draw(){
  if(lastHash!==location.hash)parse();
  names=wearerList(state.extra,!personal);if(!names[who])who=0;if(fitPerson>=names.length)fitPerson=1;
  $('home12').hidden=true;$('catalogPanel').hidden=true;$('sizingPanel').hidden=page!=='sizing';$('sections').hidden=true;
  shell();cardCache.clear();
- $('ocView18').innerHTML=page==='home'?home():page==='settings'?settings():page==='edits'?edits():page==='sizing'?fitPage():collectionPage();
+ $('ocView18').innerHTML=page==='home'?home():page==='settings'?settings():page==='edits'?edits():page==='sizing'?fitPage():page==='gifts'?giftGuide():collectionPage();
  if(page==='sizing'){section='sizing';renderSizing();}
  const foot=$('ocPreferenceFooter');if(foot){foot.hidden=!prefs().syncIndicator;foot.textContent=T.status}
 }
@@ -197,7 +249,7 @@ function handle(e){
  if(cmd==='add')return add();if(cmd==='search'){go('discover',{all:1});setTimeout(()=>$('ocQuery')?.focus(),100);return}if(cmd==='settings')return go('settings');if(cmd==='people')return people12();if(cmd==='backup')return backup();if(cmd==='signout')return $('exitBtn').click();
  if(cmd==='category'||cmd==='brand'){filter[cmd==='category'?'cat':'brand']=value;if(cmd==='brand'){filter.cat='';filter.section='';filter.release=''}shown=32;draw();return}
  if(cmd==='clear'){filter={...defaults(),brand:'',cat:'',sort:'recent'};shown=32;draw();return}
- if(cmd==='more'){shown+=32;refreshResults();return}if(cmd==='density'){T.update({density:prefs().density==='compact'?'roomy':'compact'});return}
+ if(cmd==='gift-more'){giftLimit+=30;refreshGiftResults();return}if(cmd==='more'){shown+=32;refreshResults();return}if(cmd==='density'){T.update({density:prefs().density==='compact'?'roomy':'compact'});return}
  if(cmd==='settings-tab'){settingsTab=value;draw();return}if(cmd==='theme')return T.switchTheme(value);if(cmd==='accent')return T.update({accent:value});
  if(cmd==='save-name')return T.update({displayName:$('ocDisplayName').value});if(cmd==='remove-avatar')return T.update({avatar:''});if(cmd==='save-fit-notes')return T.update({fitNotes:$('ocFitNotes').value});
  if(cmd==='retry')return T.retry();if(cmd==='export-prefs')return downloadPrefs();if(cmd==='fit-profile')return $('fitProfile').scrollIntoView({behavior:'smooth'});
@@ -206,14 +258,14 @@ function handle(e){
  if(cmd==='unwear'){const [id,date]=rest;if(confirm('Remove this wear log?'))T.update({wearLog:{...prefs().wearLog,[id]:(prefs().wearLog[id]||[]).filter(d=>d!==date)}})}
 }
 function change(e){
- const t=e.target;if(t.id==='ocWearer'){who=Number(t.value)||0;if(page==='sizing'&&who)fitPerson=who;shown=32;draw();return}
+ const t=e.target;if(t.id==='ocGiftPerson'){giftPerson=Number(t.value)||1;giftLimit=30;draw();return}if(t.id==='ocGiftBrand'){giftBrand=t.value;giftCategory='';giftLimit=30;draw();return}if(t.id==='ocGiftCategory'){giftCategory=t.value;giftLimit=30;draw();return}if(t.id==='ocWearer'){who=Number(t.value)||0;if(page==='sizing'&&who)fitPerson=who;shown=32;draw();return}
  if(t.dataset.filter){filter[t.dataset.filter]=t.value;if(t.dataset.filter==='brand'){filter.cat='';filter.section='';filter.release=''}shown=32;draw();return}
  if(t.dataset.pref){const k=t.dataset.pref,val=t.type==='checkbox'?t.checked:k==='wearer'?Number(t.value):t.value;T.update({[k]:val});return}
  if(t.dataset.homeSection){const a=prefs().homeSections,k=t.dataset.homeSection;T.update({homeSections:t.checked?[...a,k]:a.filter(v=>v!==k)});return}
  if(t.id==='ocAvatarFile')return uploadAvatar(t.files[0]);
  if(t.id==='ocPrefsFile'&&t.files[0]){t.files[0].text().then(raw=>{const d=JSON.parse(raw);if(d.version!==18||!d.preferences||typeof d.preferences!=='object')throw Error();if(confirm('Restore these personal preferences? Closet items will not change.')){const theme=d.preferences.theme;T.update({...d.preferences,theme:prefs().theme});if(theme&&theme!==prefs().theme)T.switchTheme(theme)}}).catch(()=>alert('Invalid personal preference file.'))}
 }
-function input(e){if(e.target.id==='ocQuery'){filter.q=e.target.value;shown=32;clearTimeout(queryTimer);queryTimer=setTimeout(()=>{if($('ocResults'))refreshResults()},80)}}
+function input(e){if(e.target.id==='ocGiftQuery'){giftQuery=e.target.value;giftLimit=30;clearTimeout(queryTimer);queryTimer=setTimeout(refreshGiftResults,100);return}if(e.target.id==='ocQuery'){filter.q=e.target.value;shown=32;clearTimeout(queryTimer);queryTimer=setTimeout(()=>{if($('ocResults'))refreshResults()},80)}}
 T.register('studio',{route:studioRoute,render:draw});
 // Heritage keeps its original controls. A small appearance entry allows returning to Studio.
 window.openClosetAppearance18=function(){show('<h2>Appearance</h2><p>Choose the interface for your account.</p><button type="button" id="ocUseStudio" class="dark">Switch to Studio</button> <button type="button" id="ocKeepHeritage">Keep Heritage</button>');$('ocUseStudio').onclick=()=>{$('modal').close();T.switchTheme('studio')};$('ocKeepHeritage').onclick=()=>$('modal').close()};

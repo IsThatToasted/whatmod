@@ -211,3 +211,34 @@ html[data-closet-theme=studio] #sizingPanel .fit-hero{display:none}
 html[data-closet-theme=studio] #modal :is(.intake13,.detail,.photo13,.intakeSelected13,.intakeMore13){color:var(--oc-text)}
 html[data-closet-theme=studio] #modal :is(.entry,.intakeMatch13,.intakeSelected13,.intakeMore13){border-color:var(--oc-line);background:var(--oc-surface)}
 @media(max-width:620px){#ocStudio18 .oc-theme-preview{height:100px}}
+/* Gift guide — read-only shopping reference for closet wearers. */
+.oc-gift-person{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:26px 32px;background:var(--oc-photo);border:1px solid var(--oc-line)}
+#ocStudio18 .oc-gift-person h2{font-size:44px;margin:5px 0}
+.oc-gift-person label,.oc-gift-filters label{display:grid;gap:6px;min-width:0;font-size:12px;margin:0}
+#ocStudio18 .oc-gift-person select,#ocStudio18 .oc-gift-filters input,#ocStudio18 .oc-gift-filters select{padding:12px 10px;width:100%;min-width:0}
+.oc-gift-person label{min-width:190px}
+.oc-gift-section{margin-top:32px}
+#ocStudio18 .oc-gift-section h2{font-size:32px;margin-bottom:8px}
+.oc-gift-sizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:18px}
+.oc-gift-size{display:flex;flex-direction:column;gap:8px;min-width:0;padding:16px;background:var(--oc-surface);border:1px solid var(--oc-line)}
+.oc-gift-size>span{font-size:12px}
+.oc-gift-size strong{font:400 32px/1 var(--oc-serif);overflow-wrap:anywhere}
+.oc-gift-size small{overflow-wrap:anywhere}
+.oc-gift-brands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px;margin-top:18px}
+.oc-gift-brand{padding:18px;background:var(--oc-surface);border:1px solid var(--oc-line)}
+#ocStudio18 .oc-gift-brand h3{font-size:26px;margin-bottom:12px}
+.oc-gift-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--oc-line)}
+.oc-gift-row div{display:grid;gap:5px;min-width:0;font-size:13px}
+.oc-gift-row strong{font:400 21px/1.1 var(--oc-serif);text-align:right;overflow-wrap:anywhere}
+#ocStudio18 .oc-gift-row a,#ocStudio18 .oc-gift-product a{text-decoration:underline;text-underline-offset:2px}
+.oc-gift-filters{display:grid;grid-template-columns:1fr 1fr 2fr;gap:10px;margin:18px 0}
+.oc-gift-count{margin:12px 0!important;font-size:12px}
+.oc-gift-product-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.oc-gift-product{display:flex;align-items:center;gap:12px;min-width:0;padding:10px;background:var(--oc-surface);border:1px solid var(--oc-line)}
+.oc-gift-product img{width:66px;height:84px;object-fit:cover;flex:none;background:var(--oc-photo)}
+.oc-gift-product>div:first-of-type{display:grid;gap:5px;min-width:0;flex:1;font-size:13px;overflow-wrap:anywhere}
+.oc-gift-recommendation{display:grid;gap:5px;text-align:right;flex:0 1 102px;min-width:64px}
+.oc-gift-recommendation strong{font:400 24px/1.08 var(--oc-serif);overflow-wrap:anywhere}
+.oc-gift-fit-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media(max-width:800px){.oc-gift-sizes{grid-template-columns:repeat(3,minmax(0,1fr))}.oc-gift-product-list{grid-template-columns:1fr}}
+@media(max-width:620px){.oc-mobile-links{gap:14px;overflow:auto;white-space:nowrap}.oc-gift-person{display:grid;gap:14px;padding:20px}.oc-gift-person label{min-width:0}.oc-gift-sizes{grid-template-columns:repeat(2,minmax(0,1fr))}.oc-gift-brands{grid-template-columns:1fr}.oc-gift-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.oc-gift-filters label:last-child{grid-column:1/-1}.oc-gift-size strong{font-size:28px}.oc-gift-product{gap:8px}.oc-gift-product img{width:50px;height:67px}.oc-gift-recommendation strong{font-size:20px}}
