@@ -1,0 +1,332 @@
+/* Studio v20: shared accessible color roles for the Studio shell and v17 forms.
+   Heritage and authentication retain their original styles. Personalized accents
+   remain decorative; text, focus, controls and selected states use paired colors. */
+html[data-closet-theme=studio] {
+  color-scheme: light;
+  --oc-bg: #f8f7f4;
+  --oc-surface: #fffefa;
+  --oc-text: #242622;
+  --oc-muted: #545951;
+  --oc-photo: #ebece5;
+  --oc-line: #d6d8d0;
+  --oc-field: #fffefa;
+  --oc-field-border: #83887d;
+  --oc-hover: #e4e8de;
+  --oc-action: #293e33;
+  --oc-on-action: #ffffff;
+  --oc-action-hover: #3b5143;
+  --oc-link: #2b5b43;
+  --oc-focus: #466a50;
+  --oc-success: #255b39;
+  --oc-success-bg: #e5f0e4;
+  --oc-warning: #78521b;
+  --oc-warning-bg: #f8ecd6;
+  --oc-overlay: #fffefa;
+  --oc-overlay-ink: #252923;
+}
+html[data-closet-theme=studio][data-closet-appearance=dark] {
+  color-scheme: dark;
+  --oc-bg: #191d1a;
+  --oc-surface: #242a25;
+  --oc-text: #f2f4ed;
+  --oc-muted: #bdc7ba;
+  --oc-photo: #303a32;
+  --oc-line: #424e44;
+  --oc-field: #1d231f;
+  --oc-field-border: #849387;
+  --oc-hover: #35443a;
+  --oc-action: #d7e9ce;
+  --oc-on-action: #203024;
+  --oc-action-hover: #eaf5e4;
+  --oc-link: #b9dfbd;
+  --oc-focus: #b5dca9;
+  --oc-success: #c0e7ba;
+  --oc-success-bg: #293f2f;
+  --oc-warning: #f4d39b;
+  --oc-warning-bg: #443824;
+}
+@media(prefers-color-scheme:dark) {
+  html[data-closet-theme=studio][data-closet-appearance=system] {
+    color-scheme: dark;
+    --oc-bg: #191d1a;
+    --oc-surface: #242a25;
+    --oc-text: #f2f4ed;
+    --oc-muted: #bdc7ba;
+    --oc-photo: #303a32;
+    --oc-line: #424e44;
+    --oc-field: #1d231f;
+    --oc-field-border: #849387;
+    --oc-hover: #35443a;
+    --oc-action: #d7e9ce;
+    --oc-on-action: #203024;
+    --oc-action-hover: #eaf5e4;
+    --oc-link: #b9dfbd;
+    --oc-focus: #b5dca9;
+    --oc-success: #c0e7ba;
+    --oc-success-bg: #293f2f;
+    --oc-warning: #f4d39b;
+    --oc-warning-bg: #443824;
+  }
+}
+/* All usable app text inherits one foreground role rather than legacy hardcoded ink. */
+html[data-closet-theme=studio] :is(#ocStudio18,#modal,#sizingPanel) {
+  color: var(--oc-text);
+}
+html[data-closet-theme=studio] :is(#modal,#sizingPanel) :is(small,.meta,.kicker,.fit-muted,.fit-field-help,.fit-evidence,.fit-alternatives,.fit-empty,.fit-hero p,.fit-guide p,.fit-results-head p,.fit-card p,.fit-section summary small,.fit-measure-card small,.fit-bra-label small,.fit-compare-row small,.fit-bralette-match small,.intakeIntro13,.intakePhoto13 p,.intakeMatch13 small,.intakeMatchTitle13,.owned-color,#about) {
+  color: var(--oc-muted);
+}
+html[data-closet-theme=studio] :is(#modal,#sizingPanel) :is(label,legend,summary,.fit-section summary strong,.fit-size strong,.fit-measure-card>strong,.piece strong) {
+  color: var(--oc-text);
+}
+html[data-closet-theme=studio] :is(#ocStudio18,#modal,#sizingPanel) :is(a[href],button.fitJump,#record .plain) {
+  text-underline-offset: .2em;
+}
+html[data-closet-theme=studio] :is(#modal,#sizingPanel) :is(a[href],button.fitJump,#record .plain,.fit-links a,.fit-guide a,.fit-card summary) {
+  color: var(--oc-link);
+}
+html[data-closet-theme=studio] :is(#modal,#sizingPanel) :is(.fit-starter,.fit-owned,#sizeHint,.sizeField15>small,.intake13 #intakeSizeHint13) {
+  color: var(--oc-success);
+}
+html[data-closet-theme=studio] :is(#modal,#sizingPanel) :is(.fit-alert,.intakeStatus13,#previewStatus13) {
+  color: var(--oc-warning);
+}
+/* Neutral base surfaces and distinct inset panels for every legacy workflow. */
+html[data-closet-theme=studio] #modal {
+  color: var(--oc-text);
+  background: var(--oc-surface);
+  border: 1px solid var(--oc-line);
+  border-radius: 12px;
+  box-shadow: 0 18px 80px #0005;
+}
+html[data-closet-theme=studio] #modal::backdrop {
+  background: rgba(8,15,10,.62);
+  backdrop-filter: blur(7px);
+}
+html[data-closet-theme=studio] :is(#modal,#sizingPanel) :is(#wear,#invite12,.member12,.entry,.intakePhoto13,.intakeMatch13,#intakeSelected13,.intakeMore13,.fit-profile,.fit-guide,.fit-card,.fit-measure-card,.fit-compare,.fit-bralette-match) {
+  background: var(--oc-surface);
+  color: var(--oc-text);
+  border-color: var(--oc-line);
+}
+html[data-closet-theme=studio] #modal :is(#wear,#invite12,.member12,.intakePhoto13,.intakeMatch13,#intakeSelected13,.entry) {
+  background: var(--oc-photo);
+  border: 1px solid var(--oc-line);
+  border-radius: 8px;
+}
+html[data-closet-theme=studio] #modal :is(#wear,#invite12,.member12) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px;
+}
+html[data-closet-theme=studio] #modal :is(#wear,#invite12) :is(input[type=text],input[type=email],input:not([type])) {
+  flex: 1 1 215px;
+  min-width: 0;
+  width: auto;
+}
+html[data-closet-theme=studio] #modal label.check12 {
+  display: inline-flex !important;
+  align-items: center;
+  min-height: 32px;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--oc-text);
+  cursor: pointer;
+}
+html[data-closet-theme=studio] #modal .intakeFooter13 {
+  background: var(--oc-surface);
+  border-top: 1px solid var(--oc-line);
+}
+html[data-closet-theme=studio] #modal :is(.previewLarge13,.linkImage13,.intakePhoto13 img,.intakeMatch13 img),
+html[data-closet-theme=studio] #sizingPanel .fit-thumb {
+  background: var(--oc-photo);
+}
+/* Controls: contrast-safe native selects, visible boundaries, placeholders and focus. */
+html[data-closet-theme=studio] :is(#ocStudio18,#modal,#sizingPanel) :is(input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea) {
+  background: var(--oc-field);
+  border: 1px solid var(--oc-field-border);
+  color: var(--oc-text);
+  border-radius: 6px;
+  caret-color: var(--oc-text);
+  min-height: 40px;
+}
+html[data-closet-theme=studio] :is(#ocStudio18,#modal,#sizingPanel) select {
+  appearance: auto;
+  background-image: none;
+  padding-right: 10px;
+}
+html[data-closet-theme=studio] :is(#ocStudio18,#modal,#sizingPanel) :is(option,optgroup) {
+  background: var(--oc-field);
+  color: var(--oc-text);
+}
+html[data-closet-theme=studio] :is(#ocStudio18,#modal,#sizingPanel) :is(input,textarea)::placeholder {
+  color: var(--oc-muted);
+  opacity: 1;
+}
+html[data-closet-theme=studio] :is(#ocStudio18,#modal,#sizingPanel) :is(input[type=checkbox],input[type=radio]) {
+  appearance: auto;
+  accent-color: var(--oc-action);
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  flex-shrink: 0;
+  opacity: 1;
+  cursor: pointer;
+}
+html[data-closet-theme=studio] :is(#ocStudio18,#modal,#sizingPanel) input[type=file]::file-selector-button {
+  background: var(--oc-action);
+  color: var(--oc-on-action);
+  border: 0;
+  border-radius: 4px;
+  padding: 6px 10px;
+  margin-right: 9px;
+  font: inherit;
+}
+html[data-closet-theme=studio] #ocStudio18 .oc-search-box {
+  background: var(--oc-field);
+  border-color: var(--oc-field-border);
+  border-radius: 6px;
+}
+html[data-closet-theme=studio] #ocStudio18 .oc-search-box input {
+  background: transparent;
+  border: 0;
+  min-height: 40px;
+}
+html[data-closet-theme=studio] :is(#ocStudio18,#modal,#sizingPanel) :is(button,.btn) {
+  color: var(--oc-text);
+  background-color: var(--oc-surface);
+  border-color: var(--oc-field-border);
+}
+html[data-closet-theme=studio] :is(#ocStudio18,#modal,#sizingPanel) :is(button,.btn):hover {
+  color: var(--oc-text);
+  background-color: var(--oc-hover);
+  border-color: var(--oc-field-border);
+}
+html[data-closet-theme=studio] :is(#ocStudio18,#modal,#sizingPanel) :is(.dark,.oc-primary,.oc-add-top,.intakePhotoButtons13 button:first-child,.oc-chips .selected,.oc-discover-brands .selected,button.on) {
+  background: var(--oc-action);
+  border-color: var(--oc-action);
+  color: var(--oc-on-action);
+  opacity: 1;
+}
+html[data-closet-theme=studio] :is(#ocStudio18,#modal,#sizingPanel) :is(.dark,.oc-primary,.oc-add-top,.intakePhotoButtons13 button:first-child,.oc-chips .selected,.oc-discover-brands .selected,button.on):hover {
+  background: var(--oc-action-hover);
+  border-color: var(--oc-action-hover);
+  color: var(--oc-on-action);
+}
+html[data-closet-theme=studio] :is(#ocStudio18,#modal,#sizingPanel) :is(button,input,select,textarea,a,summary):focus-visible {
+  outline: 3px solid var(--oc-focus);
+  outline-offset: 3px;
+}
+html[data-closet-theme=studio] :is(#ocStudio18,#modal,#sizingPanel) :is(button,input,select,textarea):disabled {
+  background-color: var(--oc-photo);
+  color: var(--oc-muted);
+  border-color: var(--oc-line);
+  opacity: 1;
+  cursor: not-allowed;
+}
+html[data-closet-theme=studio] #modal .close {
+  width: 38px;
+  height: 38px;
+  border-radius: 7px;
+  color: var(--oc-text);
+  background: var(--oc-photo);
+}
+html[data-closet-theme=studio] :is(#modal,#sizingPanel) :is(.badge,.fit-pill) {
+  background: var(--oc-photo);
+  color: var(--oc-text);
+}
+html[data-closet-theme=studio] :is(#modal,#sizingPanel) :is(.fit-personal,.fit-verified) {
+  background: var(--oc-success-bg);
+  color: var(--oc-success);
+}
+html[data-closet-theme=studio] #sizingPanel .fit-section summary:after {color:var(--oc-link)}
+html[data-closet-theme=studio] #sizingPanel :is(.fit-section,.fit-measure,.fit-insight-box,.fit-compare-row,.fit-guide details) {border-color:var(--oc-line)}
+/* Studio navigation, previews and pressed states: no unreadable custom accents. */
+html[data-closet-theme=studio] #ocStudio18 nav span {opacity:1}
+html[data-closet-theme=studio] #ocStudio18 .oc-wordmark span {color:var(--oc-link)}
+html[data-closet-theme=studio] #ocStudio18 .oc-nav-link.active:after {background:var(--oc-focus)}
+html[data-closet-theme=studio] #ocStudio18 .oc-mobile-nav a[aria-current=page] svg {stroke:var(--oc-link)}
+html[data-closet-theme=studio] #ocStudio18 :is(.oc-icon-btn,.oc-profile-btn,.oc-image-button,.oc-product-title,.oc-ghost,.oc-settings-nav button) {
+  background:transparent;
+  border-color:transparent;
+}
+html[data-closet-theme=studio] #ocStudio18 .oc-image-button:hover {background:transparent}
+html[data-closet-theme=studio] #ocStudio18 .oc-settings-nav .selected {
+  background:var(--oc-photo);border-left:2px solid var(--oc-focus);
+}
+html[data-closet-theme=studio] #ocStudio18 .oc-theme-choice.chosen {
+  border-color:var(--oc-focus);
+}
+html[data-closet-theme=studio] #ocStudio18 .oc-swatch {
+  background:var(--swatch);
+  border-color:var(--oc-surface);
+  box-shadow:0 0 0 1px var(--oc-field-border);
+}
+html[data-closet-theme=studio] #ocStudio18 .oc-swatch.chosen {
+  outline:2px solid var(--oc-focus);
+  outline-offset:2px;
+}
+html[data-closet-theme=studio] #ocStudio18 :is(.oc-favorite,.oc-quick,.oc-color-nav button,.oc-color-nav>span,.oc-owned-chip),
+html[data-closet-theme=studio] #ocStudio18 :is(.oc-favorite,.oc-quick,.oc-color-nav button):hover {
+  background:var(--oc-overlay);
+  color:var(--oc-overlay-ink);
+  opacity:1;
+}
+html[data-closet-theme=studio] #ocStudio18 .oc-favorite.is-favorite svg {
+  fill:#293e33;
+  stroke:#293e33;
+}
+html[data-closet-theme=studio] #modal .oc-detail-swatch.active {
+  outline-color:var(--oc-focus);
+}
+html[data-closet-theme=studio] #ocStudio18 .oc-filters summary {
+  border-color:var(--oc-field-border);
+}
+html[data-closet-theme=studio] #ocStudio18 :is(.oc-product-brand,.oc-product-color,.oc-product-status,.oc-result-line,.oc-gift-count,.oc-detail-sub,.oc-source) {
+  color:var(--oc-muted);
+}
+html[data-closet-theme=studio] #ocStudio18 :is(.oc-gift-row a,.oc-gift-product a) {
+  color:var(--oc-link);
+}
+html[data-closet-theme=studio] #closetApp>main footer,html[data-closet-theme=studio] #closetApp>main footer small {
+  color:var(--oc-muted);
+}
+html[data-closet-theme=studio] #exitBtn {
+  color:var(--oc-text);
+  background:var(--oc-surface);
+  border-color:var(--oc-field-border);
+}
+@media(max-width:620px) {
+  html[data-closet-theme=studio] #modal :is(#wear,#invite12,.member12) {gap:10px;padding:12px}
+  html[data-closet-theme=studio] #modal #invite12 input[type=email]{flex-basis:100%}
+  html[data-closet-theme=studio] #modal label.check12{flex:1 1 40%;min-width:105px}
+  html[data-closet-theme=studio] #modal #invite12>button{flex:1 1 100%}
+  html[data-closet-theme=studio] #modal :is(input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea){font-size:16px}
+}
+@media(forced-colors:active) {
+  html[data-closet-theme=studio] :is(#ocStudio18,#modal,#sizingPanel) :is(button,input,select,textarea,summary):focus-visible {outline:3px solid Highlight}
+}
+/* Permissions must not compress their text into other checkboxes or buttons. */
+html[data-closet-theme=studio] #modal #invite12 {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:start;
+}
+html[data-closet-theme=studio] #modal #invite12 input[type=email] {grid-column:1/-1;width:100%}
+html[data-closet-theme=studio] #modal #invite12>button {grid-column:3/-1;justify-self:stretch}
+html[data-closet-theme=studio] #modal :is(#invite12,.member12) label.check12 {
+  flex:0 0 auto;
+  min-width:max-content;
+  padding:4px 0;
+  white-space:normal;
+}
+html[data-closet-theme=studio] #modal .member12 b {flex:1 0 100%;overflow-wrap:anywhere}
+html[data-closet-theme=studio] #modal .member12 br {display:none}
+html[data-closet-theme=studio] #modal .entry {padding:12px}
+html[data-closet-theme=studio] #modal .entry button {margin:2px}
+@media(max-width:620px) {
+  html[data-closet-theme=studio] #modal #invite12 {grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-closet-theme=studio] #modal #invite12>button {grid-column:1/-1}
+  html[data-closet-theme=studio] #modal #wear>button {flex:1 1 100%}
+}
