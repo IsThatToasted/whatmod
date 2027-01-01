@@ -1,0 +1,15 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),{JSDOM}=require('/tmp/closet-test/node_modules/jsdom');process.chdir('v16')
+const dom=new JSDOM(fs.readFileSync('index.html','utf8'),{url:'https://whatmod.com/cmfrt/#streetwear/b0',runScripts:'outside-only'}),w=dom.window,c=dom.getInternalVMContext(),run=code=>vm.runInContext(code,c)
+w.alert=()=>{};w.confirm=()=>true;w.matchMedia=()=>({matches:false});w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){if(this.open){this.open=false;this.dispatchEvent(new w.Event('close'))}}
+const files=['photos','catalog','victoria','release10','lost-hills',...fs.readdirSync('.').filter(f=>/^lost-hills-photos-\d+\.js$/.test(f)).map(f=>f.slice(0,-3)),'sizing-data','sizing-intelligence','sizing','studio','intake','app']
+for(const f of files)run(fs.readFileSync(f+'.js','utf8').split('const client=makeClient')[0])
+run("let personal=false,identity='test';route()")
+const $=id=>w.document.getElementById(id)
+assert.equal(run('rows.length'),145);assert.equal($('heading').textContent,'Lost Hills');assert.equal(run('rows[0].cat'),'Sweatpants')
+assert.equal(run("streetStyles.filter(x=>x.brand==='b0').flatMap(s=>Object.keys(s.d).map(c=>firstPhoto(s,c))).filter(x=>x?.startsWith('data:image/webp')).length"),125)
+run("$('q').value='LH6007';reset()");assert.equal(run('rows.length'),1);assert.equal(run('rows[0].colors.length'),2)
+run('detail(0)');assert.match($('source').textContent,/Survival Miami/);assert.match($('big').src,/^data:image\/webp/);run("$('modal').close()")
+run("$('q').value='LH BF 001';reset()");assert.equal(run('rows.length'),1);assert.match($('grid').textContent,/Reference only/);run('detail(0)');assert.match($('source').textContent,/not independently confirmed/);run("$('modal').close()")
+const old=JSON.parse(fs.readFileSync('../lh_work/old.json'));const x=run('Object.fromEntries(streetStyles.map(s=>[s.i,Object.keys(s.d)]))');for(const [k,v] of Object.entries(old))for(const color of Object.keys(v.d))assert(x[k].includes(color))
+run("$('q').value='';route();state.items=[{id:'test',person:1,style:'swd20ac4ffd10c69',color:'White',size:'XL',mode:1,qty:1,note:''}];tab(1)");assert.equal(run('rows.length'),1);assert.match($('grid').textContent,/XL/)
+console.log('Passed catalog render, search, previews, provenance, old IDs, and owned-item display.')

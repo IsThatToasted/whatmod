@@ -128,7 +128,7 @@ function catalog13(extra=state.extra){
  return all
 }
 function categories13(sec,extra){
- const defaults=sec==='vs'?[...vsOrder.filter(x=>x!=='Other'),'Bras','Lingerie','Sleepwear','Swimwear','Tops','Bottoms','Accessories','Other']:sec==='streetwear'?[...families.filter(x=>x!=='Other'),'Sweatshirts & crews','Denim','Footwear','Headwear','Other']:order
+ const defaults=sec==='vs'?[...vsOrder.filter(x=>x!=='Other'),'Bras','Lingerie','Sleepwear','Swimwear','Tops','Bottoms','Accessories','Other']:sec==='streetwear'?['Sweatpants','Sweat shorts','Denim','Bottoms','Hoodies','Sweatshirts & crews','Tees','Tops','Outerwear','Headwear','Accessories','Footwear','Other']:order
  return [...new Set([...defaults,...extra.filter(x=>!x.kind&&(x.section||'comfrt')===sec).map(x=>x.cat||'Custom')])]
 }
 function clean13(s){return norm(String(s||'')).replace(/[^\p{L}\p{N}]+/gu,' ').trim()}

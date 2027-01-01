@@ -29,6 +29,7 @@ const streetStyles=Object.entries(SW).map(([i,v])=>({...v,i,line:labels[Number(v
 const vsStyles=Object.entries(VS).map(([k,v])=>({i:'vs:'+k,t:v.t,cat:v.cat,line:v.line,number:v.archive?'':k,archive:v.archive,d:Object.fromEntries(Object.entries(v.colors).map(([c,[src,url,code]])=>[c,[src,['XXS','XS','S','M','L','XL','XXL'],url,false,code]]))}))
 const original=Object.entries(D).map(([t,d],i)=>({t,d,i,cat:category(t)}))
 const old=(s,c)=>s.archive||(typeof s.i==='number'&&retiredMap[s.t]?.[c])
+const lostHillsSource=(s,c)=>s.brand==='b0'?lostHillsEvidence[s.i+c]:undefined
 const firstPhoto=(s,c,extra=state.extra)=>{
  const override=extra.find(x=>x.kind==='preview'&&x.parent===s.i&&x.color===c&&safePhoto13(x.url))
  return override?photo(override.url):streetPics[s.i+c]||vsPhotos[s.d[c]?.[4]]||(Object.keys(s.d)[0]===c&&localPics.includes(s.i)?closetPhotos[s.i]:photo(s.d[c]?.[0]))
@@ -119,7 +120,7 @@ $('views').innerHTML=modes.map((n,i)=>'<button class="'+(view===i?'on':'')+'" on
   if($('cat').selectedIndex&&s.cat!==$('cat').value)continue
   if(vs&&$('line').selectedIndex&&s.line!==$('line').value)continue
   let list=items.filter(x=>x.style===s.i),colors=Object.keys(s.d)
-  const matches=(c,entries)=>terms.every(w=>norm([s.t,s.number,s.line,s.cat,c,s.d[c]?.[4],...entries.map(x=>x.note+' '+x.size+' '+names[x.person])].join(' ')).includes(w))
+  const matches=(c,entries)=>terms.every(w=>norm([s.t,s.number,s.line,s.cat,c,s.d[c]?.[4],lostHillsSource(s,c)?.source,...entries.map(x=>x.note+' '+x.size+' '+names[x.person])].join(' ')).includes(w))
   if(view){
    let stack=list.filter(x=>x.mode===view&&(!archiveOnly||old(s,x.color))&&matches(x.color,[x]))
    if(stack.length)rows.push({...s,c:stack[0].color,x:stack.length===1?stack[0]:null,stack,list,colors})
@@ -163,7 +164,7 @@ ${s.line?'<div class=kicker>'+E(s.line)+' '+(s.number?'· '+E(s.number):'')+'</d
 <button class=title onclick="detail(${j})">${E(t)}</button>
 ${previews.length>1?'<div class=owned-color id=owned-label-'+j+' aria-live=polite>'+E(previewLabel(s,previews))+'</div>':''}
 ${stack?'<button class=stack onclick="detail('+j+')">'+details+'</button>':'<div class=meta><b>'+E(c)+'</b>'+(!archiveOnly&&colors.length>1?'<button onclick="detail('+j+')">+'+(colors.length-1)+' colors</button>':'')+'</div>'}
-${previews.length>1?'<span class=badge id=owned-retired-'+j+(old(s,c)?'':' hidden')+'>'+(vs?'Archived':'Farewell · No restock')+'</span>':old(s,c)?'<span class=badge>'+(vs?'Archived':'Farewell · No restock')+'</span>':''}${x?'<small style="overflow-wrap:anywhere">'+E(x.note)+'</small>':''}</article>`
+${lostHillsSource(s,c)&&(lostHillsSource(s,c).kind==='reference'||lostHillsSource(s,c).status==='preview pending')&&!src?'<span class=badge>'+ (lostHillsSource(s,c).kind==='reference'?'Reference only · unverified':'Preview pending')+'</span>':''}${previews.length>1?'<span class=badge id=owned-retired-'+j+(old(s,c)?'':' hidden')+'>'+(vs?'Archived':'Farewell · No restock')+'</span>':old(s,c)?'<span class=badge>'+(vs?'Archived':'Farewell · No restock')+'</span>':''}${x?'<small style="overflow-wrap:anywhere">'+E(x.note)+'</small>':''}</article>`
  }).join('')||'<div class=empty><h2>'+(street&&!styles.length?'Start your collection':'No matching pieces')+'</h2><button onclick="custom()">＋ Add item</button> '+(view?'<button onclick="tab(0)">Browse catalog</button> ':'')+'<button onclick="route()">Reset filters</button></div>'
  $('more').innerHTML=limit<rows.length?'<button onclick="limit+=64;render()">Show more · '+(rows.length-limit)+' remaining</button>':''
 }
@@ -204,7 +205,7 @@ function preview(){let v=$('color').value,[u,z,h,generic]=s.d[v],img=$('big')
 img.onerror=()=>{img.onerror=()=>{img.onerror=null;img.src=placeholder};img.src=photo(u)||placeholder}
 img.src=firstPhoto(s,v)||placeholder;Array.from($('palette').children).forEach((b,i)=>b.classList.toggle('selected',v===s.colors[i]))
 fillSize(z)
-$('source').innerHTML=section==='streetwear'?(h?'<small>'+ (s.res?'Resale example · seller description':'Catalog example · availability varies')+'</small><br><a target="_blank" rel="noopener" href="'+E(h)+'">View listing ↗</a>':''):String(s.i).startsWith('vs:')&&h?'<small>'+(s.archive?'Historical resale listing · retirement unconfirmed':E(s.d[v][4])+' · Size suggestions only')+'</small><br><a target="_blank" rel="noopener" href="'+E(h)+'">'+(s.archive?'Archive source':'View product')+'</a>':(old(s,v)?'<a class=badge target=_blank rel=noopener href=https://comfrt.com/collections/clearance>Farewell · No restock</a><br>':'')+(generic?'<small>Style photo · color may vary</small><br>':'')+(h?'<a target=_blank rel=noopener href="https://comfrt.com/products/'+E(h)+'">View on Comfrt</a>':'')}
+$('source').innerHTML=section==='streetwear'?(h?'<small>'+ (lostHillsSource(s,v)?E(lostHillsSource(s,v).source+' · '+(lostHillsSource(s,v).kind==='reference'?'Submitted reference; not independently confirmed':lostHillsSource(s,v).kind==='resale'?'Seller listing; design and authenticity not independently guaranteed':lostHillsSource(s,v).kind==='brand'?'Official brand listing':'Retailer listing; availability varies')+(lostHillsSource(s,v).status==='preview pending'?' · Full preview pending':'')+(lostHillsSource(s,v).detail?' · '+lostHillsSource(s,v).detail:'') ):(s.res?'Resale example · seller description':'Catalog example · availability varies'))+'</small><br><a target="_blank" rel="noopener" href="'+E(h)+'">View listing ↗</a>':''):String(s.i).startsWith('vs:')&&h?'<small>'+(s.archive?'Historical resale listing · retirement unconfirmed':E(s.d[v][4])+' · Size suggestions only')+'</small><br><a target="_blank" rel="noopener" href="'+E(h)+'">'+(s.archive?'Archive source':'View product')+'</a>':(old(s,v)?'<a class=badge target=_blank rel=noopener href=https://comfrt.com/collections/clearance>Farewell · No restock</a><br>':'')+(generic?'<small>Style photo · color may vary</small><br>':'')+(h?'<a target=_blank rel=noopener href="https://comfrt.com/products/'+E(h)+'">View on Comfrt</a>':'')}
 preview();$('color').onchange=preview;if(x)sizePicker.update(sizeOptions15(s,s.d[c]?.[1]),x.size)
 $('findPreview13').onclick=()=>previewEditor13({...s,collection:s.collection||$('heading').textContent},$('color').value)
 if(state.extra.some(a=>!a.kind&&a.id===s.i))$('editStyle13').onclick=()=>editCatalog13(s.i)
