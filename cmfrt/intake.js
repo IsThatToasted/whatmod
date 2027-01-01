@@ -285,6 +285,7 @@ function intake13(ctx={},guestCtx=null){
   const extras=[],matchedColor=s&&Object.keys(s.d).find(c=>same13(c,rawColor)),finalColor=matchedColor||rawColor
   const id=s?.i??draftStyleId,usePhoto=!(guestCtx&&s&&matchedColor)
   if(guestCtx&&s&&matchedColor&&(p.blob||url)&&!confirm('This color already has a catalog entry. Add the piece using its existing preview?'))return
+  if(!guestCtx&&s&&matchedColor&&window.ClosetThemes?.confirmDuplicate({style:id,color:finalColor,size:sizeVal,person:person.selectedIndex+1,mode:$('intakeMode13').selectedIndex+1})===false)return
   saving=true;$('intakeSave13').disabled=true;$('intakeCancel13').disabled=true
   try{
    let img=usePhoto?url:''

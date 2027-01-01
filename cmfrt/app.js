@@ -61,6 +61,7 @@ function collectionHref(sec,b='',mode=0){
  return '#'+sec+(sec==='streetwear'&&b?'/'+b:'')+(['comfrt','streetwear','vs'].includes(sec)?mode===1?'?view=owned':mode===2?'?view=wishlist':'':'')
 }
 function route(){
+ if(window.ClosetThemes?.route())return;
  const [path,query='']=location.hash.slice(1).split('?')
  let [p,b]=path.split('/')
  section=['vs','streetwear','sizing','comfrt'].includes(p)?p:'home'
@@ -78,6 +79,8 @@ window.addEventListener('hashchange',()=>{if(active)route()})
 for(let id of ['cat','sort','q','line'])$(id).oninput=reset
 function tab(i){archiveOnly=false;view=i;if(typeof history!=='undefined'&&['comfrt','streetwear','vs'].includes(section))history.replaceState(null,'',collectionHref(section,brand,view));reset()}
 function render(){
+ if(window.ClosetThemes?.render())return;
+ $('sections').hidden=false;
  names=wearerList(state.extra,!personal)
  if(!names[who])who=0
  if(fitPerson>=names.length)fitPerson=1
@@ -171,7 +174,7 @@ ${lostHillsSource(s,c)&&(lostHillsSource(s,c).kind==='reference'||lostHillsSourc
 const placeholder="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><text x="100" y="100" text-anchor="middle" fill="#745a47">No photo</text></svg>')
 function photo(u){if(photoRef13.test(u||''))return privatePhoto13(u);return u?.startsWith('https://cdn.shopify.com/')?u+(u.includes('?')?'&':'?')+'width=660':u}
 function fallback(el,j){el.onerror=null;el.src=placeholder}
-function show(html){$('content').innerHTML=html;if(!$('modal').open)$('modal').showModal()}
+function show(html){$('content').onclick=null;$('content').innerHTML=html;if(!$('modal').open)$('modal').showModal()}
 function addShade(j){
  const s=rows[j];intake13({section:s.section||section,brand:s.brand||brand,cat:s.cat,who:($('person')?.selectedIndex??-1)+1||who,mode:($('mode')?.selectedIndex??-1)+1||view||1,style:s.i,camera:false})
 }
@@ -212,6 +215,7 @@ if(state.extra.some(a=>!a.kind&&a.id===s.i))$('editStyle13').onclick=()=>editCat
 $('person').onchange=()=>{if(!x){manualSize=false;preview()}}
 if(x)$('remove').onclick=()=>{if(confirm('Remove this entry?')){state.items.splice(state.items.indexOf(x),1);$('modal').close();save()}}
 $('record').onsubmit=e=>{e.preventDefault();if(!sizePicker.value)return alert('Choose a size or enter a custom size.');let entry={id:x?.id||uid(),style:s.i,color:$('color').value,size:sizePicker.value,person:$('person').selectedIndex+1,mode:$('mode').selectedIndex+1,qty:+$('qty').value,note:$('note').value}
+if(window.ClosetThemes?.confirmDuplicate(entry,x?.id)===false)return;
 if(x)Object.assign(x,entry);else state.items.unshift(entry)
 chosen[s.i]=entry.color;$('modal').close();save()}
 }
@@ -311,6 +315,7 @@ async function start(user){
  localStorage.setItem(key+'base',JSON.stringify(base))
  active=true
  $('login').hidden=true;$('password').value='';$('closetApp').hidden=false
+ try{window.ClosetThemes?.init(user)}catch(e){console.warn('Personal appearance unavailable',e)}
  route();statusText('Connecting…')
  if(!personal)client.channel('closet-v4').on('postgres_changes',{event:'UPDATE',schema:'public',table:'cmfrt_closet'},()=>syncNow()).subscribe()
  window.addEventListener('focus',()=>syncNow());setInterval(syncNow,15000)
