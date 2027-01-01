@@ -1,0 +1,26 @@
+'use strict';
+const assert=require('node:assert/strict');
+const C=require('../cmfrt/living-core.js');
+const {refresh}=require('./living-refresh.cjs');
+const src={name:'Example',url:'https://example.myshopify.com',section:'streetwear'};
+const sample={id:10,title:'Orbit Hoodie',handle:'orbit-hoodie',vendor:'Example',product_type:'Hoodie',options:[{name:'Size',position:1},{name:'Color',position:2}],variants:[{id:1,option1:'M',option2:'Blue',image_id:5,price:'55.00',available:true},{id:2,option1:'L',option2:'Blue',image_id:5},{id:3,option1:'XL',option2:'Red'}],images:[{id:5,src:'https://cdn.shopify.com/blue.jpg',variant_ids:[1,2]}]};
+const raw={products:[sample,{...sample,id:11,handle:'gift-card',title:'Gift Card',product_type:'Gift Card'}]};
+const ps=C.normalize(raw,src.url);assert.equal(ps.length,1);assert.equal(ps[0].cat,'Hoodies');assert.deepEqual(ps[0].colors.map(c=>[c.name,c.sizes,c.image]),[['Blue',['M','L'],'https://cdn.shopify.com/blue.jpg'],['Red',['XL'],'']]);
+assert.equal(C.storefront('example.myshopify.com/products/orbit-hoodie?variant=1'),'https://example.myshopify.com/products/orbit-hoodie');
+assert.equal(C.endpoints('https://example.myshopify.com/products/orbit-hoodie')[0],'https://example.myshopify.com/products/orbit-hoodie.js');
+for(const u of ['http://example.myshopify.com','https://127.0.0.1','https://foo.myshopify.com.attacker.test','https://evilvice.com@attacker.test','https://evilvice.com:4433','https://some-random-shop.example','https://foo.bar.myshopify.com','https://evilvice.com.evil.org'])assert(!C.allowedServer(u),u);
+assert(C.allowedServer(src.url));assert(C.allowedServer('https://evilvice.com/products/a'));assert(!C.url('javascript:alert(1)'));assert(!C.url('','https://example.com'));
+const plan=C.plan(ps,src,[],[],[],50);assert.equal(plan.count,1);assert.equal(plan.additions.length,3);const [brand,style,variant]=plan.additions;
+assert.equal(brand.kind,'brand');assert.equal(variant.parent,style.id);assert.equal(style.source,'https://example.myshopify.com/products/orbit-hoodie');assert.deepEqual(style.catalogSizes,['M','L']);assert(!plan.additions.some(x=>x.qty||x.person||x.mode));
+const old={i:style.id,t:style.title,section:style.section,brand:brand.id,d:{Blue:[style.url,[]],Red:['',[]]}};
+assert.equal(C.plan(ps,src,[old],plan.additions,[brand]).additions.length,0);
+const built={i:3,t:style.title,section:'streetwear',brand:brand.id,d:{Blue:['existing.jpg',['S']]}};
+const merge=C.plan(ps,src,[built],[],[brand]);assert.equal(merge.additions.length,1);assert.equal(merge.additions[0].parent,3);assert.equal(merge.additions[0].color,'Red');assert.equal(built.d.Blue[0],'existing.jpg');
+const p2=C.plan(ps,src,[],[],[]);assert.equal(p2.additions[1].id,style.id);assert.equal(p2.additions[2].id,variant.id);
+(async()=>{
+ const previous={sources:[{url: 'https://comfrt.com',products:[{id:'old',title:'Old hoodie',lastSeen:'old',missing:false}]}]};
+ const result=await refresh(previous,async u=>{if(u.includes('evilvice'))throw Error('blocked');return raw},async()=>{},'2027-01-01T00:00:00Z');
+ assert.equal(result.sources[0].products.find(x=>x.id==='old').missing,true);assert.equal(result.sources[0].products.find(x=>x.id==='10').missing,false);assert.equal(result.sources[1].status,'unavailable');
+ const blocked=await refresh(result,async()=>{throw Error('blocked')},async()=>{},'2027-01-08T00:00:00Z');assert.equal(blocked.sources[0].products.length,result.sources[0].products.length);assert.equal(blocked.sources[0].products.find(x=>x.id==='10').missing,false);
+ console.log('PASS: source restrictions, catalog parsing, verified color previews, categories, size options, repeat-safe IDs, existing style preservation, historical retention and failed scans.');
+})().catch(e=>{console.error(e);process.exitCode=1});

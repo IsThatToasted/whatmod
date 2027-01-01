@@ -1,0 +1,39 @@
+name: Closet Living Catalog refresh
+on:
+  schedule:
+    - cron: '37 9 * * 2'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'cmfrt/living-core.js'
+      - 'closet-dev/living-refresh.cjs'
+      - '.github/workflows/closet-living-catalog.yml'
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: closet-living-catalog
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh curated public retailer metadata
+        run: node closet-dev/living-refresh.cjs
+      - name: Commit snapshot and request existing Pages deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- cmfrt/living-feed.json; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add cmfrt/living-feed.json
+          git commit -m 'Refresh Our Closet public catalog snapshot'
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run web-pages.yml --ref main

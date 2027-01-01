@@ -118,12 +118,12 @@ function catalog13(extra=state.extra){
   .concat(streetStyles.map(s=>({...s,section:'streetwear'})),vsStyles.map(s=>({...s,section:'vs',collection:'Victoria’s Secret'})))
   .concat(extra.filter(x=>!x.kind&&['comfrt','vs','streetwear'].includes(x.section||'comfrt')).map(x=>({
    i:x.id,t:x.title,section:x.section||'comfrt',brand:x.brand||'',collection:x.section==='vs'?'Victoria’s Secret':x.section==='streetwear'?bs.find(b=>b.id===x.brand)?.title||'Streetwear':'Comfrt',
-   line:x.section==='streetwear'?bs.find(b=>b.id===x.brand)?.title||x.line||'':x.line||'',number:x.number||'',cat:x.cat||'Custom',archive:x.archive,d:{[x.color]:[x.url,[]]}
+   line:x.section==='streetwear'?bs.find(b=>b.id===x.brand)?.title||x.line||'':x.line||'',number:x.number||'',cat:x.cat||'Custom',archive:x.archive,d:{[x.color]:[x.url,Array.isArray(x.catalogSizes)?x.catalogSizes:[],x.source||'']}
   })))
  const lookup=new Map(all.map(s=>[s.i,s]))
  for(const x of extra.filter(x=>x.kind==='variant')){
   const s=lookup.get(x.parent);if(!s||Object.hasOwn(s.d,x.color))continue
-  s.d={...s.d,[x.color]:[x.url,Object.values(s.d)[0]?.[1]||[]]}
+  s.d={...s.d,[x.color]:[x.url,Array.isArray(x.catalogSizes)?x.catalogSizes:Object.values(s.d)[0]?.[1]||[],x.source||'']}
  }
  return all
 }
