@@ -161,6 +161,7 @@ $('views').innerHTML=modes.map((n,i)=>'<button class="'+(view===i?'on':'')+'" on
 let details=stack?stack.map(a=>'<div class=piece><strong>'+E(a.size)+(a.qty>1?' × '+a.qty:'')+'</strong><span>'+E(a.color)+'</span><small>'+names[a.person]+'</small></div>').join(''):''
  let heading=!sort&&rows[j-1]?.cat!==s.cat?'<h2 class=group>'+E(s.cat)+'<small>'+rows.filter(v=>v.cat===s.cat).length+'</small></h2>':''
  return heading+`<article><div class="photo-frame${previews.length>1?' has-colors':''}"><button class=photo style="position:relative" onclick="detail(${j})" aria-label="View ${E(t)}${owners?' · Owned by '+E(owners):''}"${previews.length>1?' onkeydown="ownedKeys(event,'+j+')"':''}><img id="owned-image-${j}" loading=lazy src="${E(src||placeholder)}" alt="${E(c)}" onerror="fallback(this,${j})">${tag?'<span class=tag>'+E(tag)+(owners?'<span style="display:block;font-weight:600;margin-top:2px">'+E(owners)+'</span>':'')+'</span>':''}</button>
+${window.WearHistory.button((view===1?stack:list).filter(y=>y.mode===1))}
 ${previews.length>1?`<button type="button" class="color-arrow previous" aria-label="Previous owned color" title="Previous color" onclick="cycleOwned(${j},-1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="color-arrow next" aria-label="Next owned color" title="Next color" onclick="cycleOwned(${j},1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>`:''}</div>
 
 <div class=actions>${[2,1].map(m=>'<button aria-label="'+modes[m]+' details" title="'+modes[m]+'" class="'+(list.some(y=>y.mode===m&&(stack||y.color===c))?'yes':'')+'" onclick="detail('+j+','+m+')">'+ico(m===1?'check':'heart')+'</button>').join('')}</div>
@@ -252,7 +253,7 @@ let result={}
 for(let k of ['items','extra']){
 let before=new Map(old[k].map(x=>[x.id,x])),after=new Map(local[k].map(x=>[x.id,x])),out=new Map(remote[k].map(x=>[x.id,x]))
 for(let id of before.keys())if(!after.has(id))out.delete(id)
-for(let [id,x] of after)if(!equal(x,before.get(id)))out.set(id,x)
+for(let [id,x] of after)if(!equal(x,before.get(id)))out.set(id,window.WearHistory?.mergeRecord(x,out.get(id))??x)
 result[k]=[...out.values()]
 }
 return result
@@ -318,6 +319,7 @@ async function start(user){
  $('login').hidden=true;$('password').value='';$('closetApp').hidden=false
  try{window.ClosetThemes?.init(user)}catch(e){console.warn('Personal appearance unavailable',e)}
  route();statusText('Connecting…')
+ try{window.WearHistory?.importLegacy(window.ClosetThemes?.get().wearLog)}catch(e){console.warn('Legacy wear history can be retried',e)}
  if(!personal)client.channel('closet-v4').on('postgres_changes',{event:'UPDATE',schema:'public',table:'cmfrt_closet'},()=>syncNow()).subscribe()
  window.addEventListener('focus',()=>syncNow());setInterval(syncNow,15000)
  document.addEventListener('visibilitychange',syncNow)

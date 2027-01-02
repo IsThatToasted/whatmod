@@ -1,0 +1,32 @@
+/* Small, accessible overlay on real owned-item previews. */
+.wh-preview{position:relative;min-width:0}
+.wh-quick,#ocStudio18 .wh-quick,html[data-closet-theme=studio] #ocStudio18 .wh-quick{
+ position:absolute;z-index:4;top:9px;left:9px;right:auto;bottom:auto;display:grid;place-items:center;
+ width:35px;height:35px;min-width:0;min-height:0;padding:0!important;border:1px solid #ffffffb0!important;
+ border-radius:50%!important;background:#fffffff2!important;color:#29362d!important;box-shadow:0 2px 6px #0002;
+ cursor:pointer;line-height:1;transition:background .15s,transform .15s;
+}
+.wh-quick svg{width:19px!important;height:19px!important;stroke:currentColor!important;fill:none!important}
+.wh-quick:hover{transform:translateY(-1px)}
+.wh-quick:focus-visible{outline:3px solid var(--oc-focus,#548250);outline-offset:2px}
+.wh-quick.wh-logged,#ocStudio18 .wh-quick.wh-logged,html[data-closet-theme=studio] #ocStudio18 .wh-quick.wh-logged{background:#235b40!important;color:#fff!important;border-color:#d9ecda!important}
+.wh-quick.wh-partial,#ocStudio18 .wh-quick.wh-partial,html[data-closet-theme=studio] #ocStudio18 .wh-quick.wh-partial{background:#e5f1df!important;color:#235b40!important;border-color:#235b40!important}
+.wh-dot{position:absolute;right:-4px;bottom:-3px;background:#2d4c36;color:white;font-size:10px;min-width:15px;height:15px;border:1px solid white;border-radius:10px;display:grid;place-items:center;padding:0 2px}
+.cf-garment>.wh-preview>img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:7px;background:var(--oc-photo,#edf0e9);display:block}
+.cf-member .wh-quick,.cf-piece-preview .wh-quick,#ocStudio18 .cf-member .wh-quick,#ocStudio18 .cf-piece-preview .wh-quick,html[data-closet-theme=studio] #ocStudio18 .cf-member .wh-quick,html[data-closet-theme=studio] #ocStudio18 .cf-piece-preview .wh-quick{top:4px;left:4px;width:29px;height:29px}
+.cf-member .wh-quick svg,.cf-piece-preview .wh-quick svg{width:16px!important;height:16px!important}
+.wh-picker{display:grid;gap:12px;color:var(--oc-text,#1f362c)}
+.wh-picker h2{margin:0;font-size:26px;letter-spacing:-.03em}
+.wh-picker p{margin:0;color:var(--oc-muted,#5b665e);font-size:14px;line-height:1.45}
+.wh-options{display:grid;gap:7px;max-height:min(60vh,520px);overflow:auto;padding:3px}
+.wh-options .wh-option,html[data-closet-theme=studio] #modal .wh-options .wh-option{display:grid;grid-template-columns:55px minmax(0,1fr) auto;align-items:center;gap:10px;text-align:left;border:1px solid var(--oc-line,#d5ddd0);background:var(--oc-surface,#fff);color:var(--oc-text,#1f362c);padding:9px;border-radius:10px;cursor:pointer;min-height:72px}
+.wh-option img{width:55px;height:68px;object-fit:cover;border-radius:6px;background:var(--oc-photo,#edf0e9)}
+.wh-option b{display:block;font-size:14px;overflow-wrap:anywhere}
+.wh-option small{display:block;margin-top:3px;color:var(--oc-muted,#5b665e);font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+.wh-choice-state{font-size:12px;font-weight:650;max-width:100px;color:var(--oc-link,#24593b);text-align:right;line-height:1.25}
+.wh-choice-logged{color:var(--oc-success,#235b40)}
+.wh-toast{position:fixed;z-index:5000;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);display:flex;align-items:center;gap:14px;padding:12px 15px;border-radius:12px;background:#24392f;color:#fff;box-shadow:0 6px 24px #0003;font-size:13px;line-height:1.4}
+.wh-toast[hidden]{display:none!important}
+.wh-toast span{overflow-wrap:anywhere}
+.wh-toast button{border:1px solid #ffffff80;background:transparent;color:#fff;border-radius:7px;padding:7px 10px;cursor:pointer;font-size:12px;text-decoration:underline}
+@media(max-width:640px){.wh-quick,#ocStudio18 .wh-quick,html[data-closet-theme=studio] #ocStudio18 .wh-quick{width:38px;height:38px;top:7px;left:7px}.wh-toast{bottom:calc(82px + env(safe-area-inset-bottom));font-size:12px}.wh-options .wh-option,html[data-closet-theme=studio] #modal .wh-options .wh-option{grid-template-columns:48px minmax(0,1fr) auto;gap:8px;padding:7px}.wh-option img{width:48px;height:60px}.wh-choice-state{max-width:75px;font-size:11px}}

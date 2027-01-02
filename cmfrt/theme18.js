@@ -76,6 +76,7 @@ async function loadRemote(owner,renderCurrent,firstVisit=false){
   if(firstVisit&&data?.preferences&&location.hash===startingHash&&!document.getElementById('modal')?.open){if(prefs.wearer<wearerList(state.extra,!personal).length)who=prefs.wearer;if((!startingHash||startingHash==='#home')&&prefs.landing!=='home')history.replaceState(null,'','#'+prefs.landing);}
   loaded=true;cloudStatus=Object.keys(pending).length?'Saving preferences…':'Synced privately';
   cache();updateDOM();if((renderCurrent||oldTheme!==prefs.theme)&&typeof route==='function'&&!(document.getElementById('modal')?.open)){normalize();route();}
+  try{window.WearHistory?.importLegacy(prefs.wearLog)}catch(e){console.warn("Legacy wear history can be retried",e)}
   await flush();
  }catch{if(owner===userId){loaded=false;cloudStatus='Saved on this device · enable preferences SQL for sync';updateDOM();}}
 }
